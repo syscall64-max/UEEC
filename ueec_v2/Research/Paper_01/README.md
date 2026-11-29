@@ -21,3 +21,10 @@ The study distinguishes experimental first-generation loaders and Python referen
 ## Reproduction
 
 Use the `README.md` and `run.sh` (or documented Makefile commands) inside the chosen experiment. Some packages require GCC, Python, cross-compilers and QEMU. Run in a disposable working copy to preserve the archived evidence. The final benchmark archive can be unpacked separately with `tar -xzf UEEC_Final_Results.tar.gz`. The public research materials contain the completed scope of Paper 01 only.
+
+## Published research resources
+
+- Research preprint (v1.0, 28 November 2026): [DOI: 10.5281/zenodo.24629751](https://doi.org/10.5281/zenodo.24629751).
+- Experimental data, validation results and reproducibility artifacts (Dataset v1.0, 29 November 2026): [DOI: 10.5281/zenodo.24650580](https://doi.org/10.5281/zenodo.24650580).
+
+The two Zenodo records are linked as supplementary research resources. The preprint has not been peer reviewed. The original research snapshot remains available at commit `91529236ac3db1eea7bc8358422b8d3f940b7bdb`.
