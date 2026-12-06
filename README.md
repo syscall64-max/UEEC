@@ -34,6 +34,10 @@ rationale and comparison with prior art.
 
 See the [research catalog](research/README.md) for Papers I–IV and their datasets. Paper V (UEEC-to-ELF conversion) is in preparation. Published experimental snapshots are distinct from the historical stage code below. See [repository organization](docs/REPOSITORY_ORGANIZATION.md) for navigation and migration policy.
 
+## Organized research workspace
+
+The [ueec_v2 workspace](ueec_v2/README.md) contains the existing platform-oriented organization and Paper I evidence preserved from the research branch. It is a research generation, not a new wire-format version. The [Variant II archive](variant-II/README.md) preserves historical stages 11–14. Both coexist with the legacy stage paths for reproducibility. See the [source inventory](research/SOURCE_INVENTORY.md) for provenance and remaining imports.
+
 ## What's in this repository
 
 The project is developed as a sequence of self-contained stages, each in
