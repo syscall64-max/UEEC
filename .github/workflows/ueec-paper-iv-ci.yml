@@ -1,0 +1,58 @@
+name: UEEC Paper IV functional CI
+on:
+  push:
+    branches: [main, ci/paper-iv-functional-20261206]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/ueec-paper-iv-ci.yml'
+      - 'ueec_v2/Research/Paper_04/Dataset/**'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [test-baseline, test-stage13-2, test-stage13-3, test-stage13-4, test-stage13-5, test-stage13-6, test-stage13-7-smoke, test-stage13-8, test-stage13-9, test]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify source archive
+        run: python3 scripts/check_research_archives.py
+      - name: Install native toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential python3 openssl
+      - name: Extract published integration snapshot
+        run: |
+          python3 - <<'PY'
+          import io, pathlib, zipfile, os
+          p = pathlib.Path('ueec_v2/Research/Paper_04/Dataset/UEEC_Paper_IV_Dataset_v1.0.zip')
+          with zipfile.ZipFile(p) as outer:
+              with zipfile.ZipFile(io.BytesIO(outer.read('original/UEEC_Paper_IV_Local_Results_20261206_114338_255488.zip'))) as inner:
+                  with zipfile.ZipFile(io.BytesIO(inner.read('source_archives/UEEC_13_10_Integration.zip'))) as source:
+                      source.extractall(os.environ['RUNNER_TEMP'])
+          PY
+          cd "$RUNNER_TEMP/UEEC_13_10_Integration"
+          sha256sum -c SHA256SUMS
+      - name: Execute native experiment
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/UEEC_13_10_Integration"
+          make "$TARGET" 2>&1 | tee "$RUNNER_TEMP/paper-iv-test.log"
+      - name: Preserve logs and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-iv-native-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/paper-iv-test.log
+            ${{ runner.temp }}/UEEC_13_10_Integration/build/**/*.json
+            ${{ runner.temp }}/UEEC_13_10_Integration/build/**/*.csv
+          retention-days: 14
