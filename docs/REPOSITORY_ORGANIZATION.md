@@ -11,3 +11,7 @@ The numbered directories 00–21 are historical self-contained implementation st
 5. Prepare a release only after the source and evidence are reconciled.
 
 The current catalog update does not relocate any source, change the format, or create a new software release.
+
+## Existing organization adopted (2026-12-06)
+
+Use [ueec_v2](../ueec_v2/README.md) rather than inventing an incompatible directory layout. Its Core definitions are not yet integrated into legacy builds; platform directories are not claims of platform support. [Variant II](../variant-II/README.md) remains an immutable historical snapshot. [Research catalog](../research/README.md) is the publication entry point. Keep all stage paths intact until dependency-aware migration is validated. See [source inventory](../research/SOURCE_INVENTORY.md).
