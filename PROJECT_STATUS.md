@@ -66,3 +66,7 @@ Backups: `backup/pre-reorganization-20261206` (02f4f8181b402a4dd821c2a7e6b23970e
 ## 2026-12-06 — Published dataset import
 
 The author imported the unchanged Papers II–III and Paper IV dataset ZIPs with SHA-256 manifests in commit `086e323076e6a2645d8ee42772357e42f3b3da44`. Local ZIP checks and checksum verification passed. See [source inventory](research/SOURCE_INVENTORY.md). The archives are reproduction snapshots, not integrated source changes; nested source licensing and final Paper V validation remain open. No new experiment execution is claimed.
+
+## Research CI phase one — 2026-12-06
+
+Added independent research integrity and Paper I E01 native structure checks; see [scope](docs/RESEARCH_CI.md). The existing workflows are retained. New CI results must be checked on the new commit; archived executable experiments remain pending.
