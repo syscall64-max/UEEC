@@ -1,4 +1,4 @@
-# UEEC — Universal Extensible Executable Container
+# UEEC — Unified Executable & Ecosystem Container
 
 UEEC is a compact, architecture-neutral binary container format for executable
 code — an alternative to ELF/PE/Mach-O built around explicit, self-declared
@@ -29,6 +29,10 @@ is meant to make that kind of change routine rather than format-breaking.
 
 See [`docs/UEEC_DESIGN.md`](docs/UEEC_DESIGN.md) for the full design
 rationale and comparison with prior art.
+
+## Research publications
+
+See the [research catalog](research/README.md) for Papers I–IV and their datasets. Paper V (UEEC-to-ELF conversion) is in preparation. Published experimental snapshots are distinct from the historical stage code below. See [repository organization](docs/REPOSITORY_ORGANIZATION.md) for navigation and migration policy.
 
 ## What's in this repository
 
@@ -83,8 +87,7 @@ test, and `04_convert/` / `09_convert_export/` both have
 
 **Requirements:** NASM, the relevant cross-compilers (`*-linux-gnu(eabihf)-gcc`
 per target architecture) and QEMU user-mode emulators (`qemu-<arch>`).
-Static linking is used throughout, so a target sysroot is normally not
-required.
+Many historical tests use static linking. Dynamic ELF experiments require compatible target loaders and libraries; consult each stage's instructions.
 
 ## Validation
 
