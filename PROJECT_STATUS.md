@@ -62,3 +62,7 @@ A separate [Variant II research directory](variant-II/README.md) preserves the t
 ## 2026-12-06 — Consolidation checkpoint
 
 Backups: `backup/pre-reorganization-20261206` (02f4f8181b402a4dd821c2a7e6b23970ef352f8d) and `backup/variant-ii-pre-reorganization-20261206` (1fc2cdefaa2008db5d984c1f8e3e496b8f48e1f2). PR #13 merged at 8849f059166b9db03fece894a24be77872585fea. The existing `ueec_v2` subtree from `research/paper-01` (1b28b1dc114d04113ddebc21520b5b54f2603069) is preserved as an additive workspace, including Paper I evidence. No legacy source or workflow paths moved. The new source inventory records local archive integrity checks and remaining imports. Release notes are a proposal, not a published release. New cross-target CI remains to be checked.
+
+## 2026-12-06 — Published dataset import
+
+The author imported the unchanged Papers II–III and Paper IV dataset ZIPs with SHA-256 manifests in commit `086e323076e6a2645d8ee42772357e42f3b3da44`. Local ZIP checks and checksum verification passed. See [source inventory](research/SOURCE_INVENTORY.md). The archives are reproduction snapshots, not integrated source changes; nested source licensing and final Paper V validation remain open. No new experiment execution is claimed.

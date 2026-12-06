@@ -5,8 +5,8 @@
 | Legacy stages 00–21 | Original root directories preserved |
 | Variant II stages 11–14 | `variant-II/`, merged PR #13; 227 files preserved |
 | Organized workspace and Paper I | `ueec_v2/`, exact source tree from research/paper-01 |
-| Papers II–III | Published dataset DOI 10.5281/zenodo.24872519; local source archive import pending |
-| Paper IV | Published dataset DOI 10.5281/zenodo.24897138; local source archive import pending |
+| Papers II–III | Published dataset DOI 10.5281/zenodo.24872519; original dataset preserved in [Dataset](../ueec_v2/Research/Papers_02_03/Dataset/) |
+| Paper IV | Published dataset DOI 10.5281/zenodo.24897138; original dataset preserved in [Dataset](../ueec_v2/Research/Paper_04/Dataset/) |
 | Paper V | In preparation; local candidate 13.11.8; full final matrix not yet confirmed |
 
 ## Local archive integrity observations
@@ -23,4 +23,4 @@ ZIP CRC and available internal SHA-256 manifests were checked in the research wo
 | UEEC_Paper_IV_Dataset_v1.0.zip | 760e5563f474976188d6941346d3b0d632659542268c724f85492e926490e3d8 |
 | UEEC_13_11_8_Final.zip | 07a87b44ad1c67eeeef91ff6435793d1b82f9c3074b283aa8dac994c594260fc |
 
-Do not confuse published datasets, source snapshots, and in-progress experimental artifacts. Do not merge distinct loading models or replace stage-local headers without a format/ABI audit. A direct binary archive upload was unavailable in the connected interface; these local archives are not claimed to be uploaded by this commit.
+Do not confuse published datasets, source snapshots, and in-progress experimental artifacts. Do not merge distinct loading models or replace stage-local headers without a format/ABI audit. The two published dataset ZIPs were imported byte-for-byte in commit `086e323076e6a2645d8ee42772357e42f3b3da44` using the author's local Git client. ZIP CRC and SHA-256 were checked locally before push. Nested source snapshots are preserved in the archives, not yet expanded or integrated into the reference implementation. Other individual archives in the table are historical inventory, not independently uploaded by this change.
