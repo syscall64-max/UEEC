@@ -6,3 +6,5 @@ Stages 13.1–13.10: 58,872 cases and measurements, including 23,040 quantitativ
 - Experimental dataset: https://doi.org/10.5281/zenodo.24897138
 
 Use the published dataset for reproduction. This index is not a substitute for the archived source snapshot.
+
+- [Archived dataset and SHA-256 manifest](../../ueec_v2/Research/Paper_04/Dataset/)
