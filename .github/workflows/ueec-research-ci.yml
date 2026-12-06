@@ -1,0 +1,42 @@
+name: UEEC research CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  research-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify published datasets and nested ZIPs
+        run: python3 scripts/check_research_archives.py
+  paper-i-structure-sizes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reproduce native structure sizes
+        working-directory: ueec_v2/Research/Paper_01/Experiments/E01
+        env:
+          CC: ${{ matrix.compiler }}
+        run: |
+          sh run.sh > /tmp/ueec-structure-sizes.csv
+          cat /tmp/ueec-structure-sizes.csv
+          python3 - <<'PY'
+          import csv
+          expected = dict(zip(
+              "ueec_hdr ueec_node_hdr ueec_node_info ueec_sh16 ueec_sh32 ueec_sh64 Elf32_Ehdr Elf64_Ehdr Elf32_Shdr Elf64_Shdr Elf32_Phdr Elf64_Phdr".split(),
+              [8, 6, 6, 6, 10, 18, 52, 64, 40, 64, 32, 56]))
+          with open("/tmp/ueec-structure-sizes.csv") as f:
+              rows = list(csv.DictReader(f))
+          actual = {r["structure"]: int(r["bytes"]) for r in rows}
+          if actual != expected or len(rows) != len(expected):
+              raise SystemExit(f"structure size mismatch: {actual}")
+          print("PASS: native structure sizes")
+          PY
