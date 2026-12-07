@@ -70,3 +70,7 @@ The author imported the unchanged Papers II–III and Paper IV dataset ZIPs with
 ## Research CI phase one — 2026-12-06
 
 Added independent research integrity and Paper I E01 native structure checks; see [scope](docs/RESEARCH_CI.md). The existing workflows are retained. New CI results must be checked on the new commit; archived executable experiments remain pending.
+
+## 2026-12-07 — Paper V research archive
+
+The author reported successful local final integration and regression across 12 targets (`make test-elf-final-all`, `make test-elf-regression-all`), plus a full quantitative rerun (`make test-elf-quantitative-all`). Final integration: 96 transfers, 192 positive executions, 96 missing-library and 96 invalid-import rejections. Regression: seven suites. Quantitative rerun: 324 pairs, 648 conversions, 6,480 measured probes and 648 warmup probes. Native x86-64; other eleven targets use QEMU user mode. The author verified all entries of the SHA-256 manifest before uploading 15 source ZIPs and two results ZIPs at `3cb1b6f998283a422374170f0f5a7fabc78a650e`. See [Paper V archive](ueec_v2/Research/Paper_05/README.md). These are reported local experiments, not GitHub CI execution. No legacy source, ABI or wire-format changes. Manuscript and dataset publication pending; archived source licensing review remains open.
