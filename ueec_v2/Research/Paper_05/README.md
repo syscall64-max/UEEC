@@ -9,6 +9,8 @@ Published by the author on 2026-12-07 (preprint, version 1.0; dataset, version v
 
 ## Reproduction and evidence
 
+- [Dataset mirror](Dataset/): the unchanged local publication ZIP and SHA-256 manifest, imported after the author's successful integrity checks.
+
 - `Source/UEEC_13_11_8_Final.zip`: final experimental source snapshot.
 - `Results/UEEC_13_11_8_Results.zip`: functional integration and regression reports.
 - `Results/UEEC_13_11_7_Results.zip`: full quantitative rerun on 2026-12-07; 324 pairs, 648 conversion records, 6,480 measured probe records. The older quantitative snapshot bundled in the final-stage archive is not a substitute for these full data.

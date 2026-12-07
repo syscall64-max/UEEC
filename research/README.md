@@ -15,3 +15,5 @@ Paper I–III identifiers are carried over from the research publication records
 The original published dataset ZIPs for [Papers II–III](../ueec_v2/Research/Papers_02_03/Dataset/) and [Paper IV](../ueec_v2/Research/Paper_04/Dataset/) are preserved in the organized research workspace with SHA-256 manifests. See [source inventory](SOURCE_INVENTORY.md). The nested experimental source is not integrated into legacy builds.
 
 Paper V experimental snapshots and local functional, regression and quantitative reports are now archived in [Paper_05](../ueec_v2/Research/Paper_05/README.md). The author reports publication of both records on 2026-12-07; DOI metadata was imported into ORCID.
+
+The Paper V publication package is also preserved in [Dataset](../ueec_v2/Research/Paper_05/Dataset/) with a SHA-256 manifest.
