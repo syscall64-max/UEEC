@@ -13,3 +13,5 @@ Publications and reproducibility packages are indexed separately from the histor
 Paper I–III identifiers are carried over from the research publication records supplied in the project; verify their metadata against Zenodo before formal citation. Paper IV identifiers were confirmed in the author's publication screenshots. The catalogue does not imply that newer experimental source snapshots have been imported into this branch.
 
 The original published dataset ZIPs for [Papers II–III](../ueec_v2/Research/Papers_02_03/Dataset/) and [Paper IV](../ueec_v2/Research/Paper_04/Dataset/) are preserved in the organized research workspace with SHA-256 manifests. See [source inventory](SOURCE_INVENTORY.md). The nested experimental source is not integrated into legacy builds.
+
+Paper V experimental snapshots and local functional, regression and quantitative reports are now archived in [Paper_05](../ueec_v2/Research/Paper_05/README.md). The paper and dataset have not been published on Zenodo.
