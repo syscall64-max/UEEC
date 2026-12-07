@@ -7,7 +7,7 @@
 | Organized workspace and Paper I | `ueec_v2/`, exact source tree from research/paper-01 |
 | Papers II–III | Published dataset DOI 10.5281/zenodo.24872519; original dataset preserved in [Dataset](../ueec_v2/Research/Papers_02_03/Dataset/) |
 | Paper IV | Published dataset DOI 10.5281/zenodo.24897138; original dataset preserved in [Dataset](../ueec_v2/Research/Paper_04/Dataset/) |
-| Paper V | In preparation; local candidate 13.11.8; full final matrix not yet confirmed |
+| Paper V | [Published dataset](https://doi.org/10.5281/zenodo.24941808); [dataset mirror](../ueec_v2/Research/Paper_05/Dataset/); [local experimental archives](../ueec_v2/Research/Paper_05/README.md); final matrix and regression reported PASS on 2026-12-07 |
 
 ## Local archive integrity observations
 
@@ -24,3 +24,5 @@ ZIP CRC and available internal SHA-256 manifests were checked in the research wo
 | UEEC_13_11_8_Final.zip | 07a87b44ad1c67eeeef91ff6435793d1b82f9c3074b283aa8dac994c594260fc |
 
 Do not confuse published datasets, source snapshots, and in-progress experimental artifacts. Do not merge distinct loading models or replace stage-local headers without a format/ABI audit. The two published dataset ZIPs were imported byte-for-byte in commit `086e323076e6a2645d8ee42772357e42f3b3da44` using the author's local Git client. ZIP CRC and SHA-256 were checked locally before push. Nested source snapshots are preserved in the archives, not yet expanded or integrated into the reference implementation. Other individual archives in the table are historical inventory, not independently uploaded by this change.
+
+Paper V's local publication package was imported by the author at `0926149d9c99108a51d6c9a7e3fde6473962c2e8`, following successful local ZIP CRC and SHA-256 checks. SHA-256: `4865d4b72072c1c4981cb8574d927ba42bdbeb3647360e3560e1e712b5340e93`. Independent download from Zenodo was not verified.
