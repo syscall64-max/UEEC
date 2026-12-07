@@ -7,7 +7,7 @@
 | Organized workspace and Paper I | `ueec_v2/`, exact source tree from research/paper-01 |
 | Papers II–III | Published dataset DOI 10.5281/zenodo.24872519; original dataset preserved in [Dataset](../ueec_v2/Research/Papers_02_03/Dataset/) |
 | Paper IV | Published dataset DOI 10.5281/zenodo.24897138; original dataset preserved in [Dataset](../ueec_v2/Research/Paper_04/Dataset/) |
-| Paper V | In preparation; local candidate 13.11.8; full final matrix not yet confirmed |
+| Paper V | [Published dataset](https://doi.org/10.5281/zenodo.24941808); [local experimental archives](../ueec_v2/Research/Paper_05/README.md); final matrix and regression reported PASS on 2026-12-07 |
 
 ## Local archive integrity observations
 

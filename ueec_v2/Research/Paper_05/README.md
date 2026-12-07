@@ -1,7 +1,11 @@
-# Paper V — UEEC to ELF conversion (research in preparation)
+# Paper V — UEEC to ELF conversion
 
 Experimental snapshots for stages 13.11.1–13.11.8, including intermediate fixes.
-No publication DOI has been assigned to this collection here.
+Published by the author on 2026-12-07 (preprint, version 1.0; dataset, version v1). Publication status is author-confirmed and DOI metadata was successfully imported into ORCID; independent public download has not been verified.
+
+- [Preprint](https://doi.org/10.5281/zenodo.24939345)
+- [Dataset](https://doi.org/10.5281/zenodo.24941808)
+
 
 ## Reproduction and evidence
 
