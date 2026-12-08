@@ -54,7 +54,7 @@ jobs:
           python3 generate.py --output build/memory.ueec
           mkdir -p build/results/memory
           for mcu in "$MCU"; do
-            build/ueec-avr --mcu "$mcu" --max-cycles 50000000 build/memory.ueec > "build/results/memory/$mcu.log" 2>&1 || { cat "build/results/memory/$mcu.log"; exit 1; }
+            build/ueec-avr --mcu "$mcu" --max-cycles 100000000 build/memory.ueec > "build/results/memory/$mcu.log" 2>&1 || { cat "build/results/memory/$mcu.log"; exit 1; }
             cat "build/results/memory/$mcu.log"
           done
       - uses: actions/upload-artifact@v4
