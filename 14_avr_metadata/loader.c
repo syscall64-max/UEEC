@@ -311,6 +311,10 @@ int main(int argc,char **argv)
     }
     avr_loadcode(avr,blob+(size_t)offset,(uint32_t)code.data_size,0);
     if (memcmp(avr->flash,blob+(size_t)offset,(size_t)code.data_size)) {fprintf(stderr,"error: virtual Flash verification failed\n");goto done;}
+    for (uint32_t i=(uint32_t)code.data_size;i<=avr->flashend;++i) {
+        if (avr->flash[i]!=0xffU) {fprintf(stderr,"error: virtual Flash erased tail verification failed\n");goto done;}
+    }
+    printf("FLASH full image and erased tail verified: %" PRIu32 " bytes\n",avr->flashend+1U);
     avr->codeend=(uint32_t)code.data_size;
     printf("FLASH bytes=%" PRIu64 " address=0 verified=yes metadata_written=no\n",code.data_size);
     free(candidates);candidates=NULL;free(blob);blob=NULL;
