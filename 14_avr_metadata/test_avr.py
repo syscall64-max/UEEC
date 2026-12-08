@@ -26,7 +26,7 @@ def main():
         text=r.stdout+r.stderr
         if r.returncode<0 or (r.returncode==0)!=ok or (need and need not in text):
             raise AssertionError(f"{command}\nexit={r.returncode}\n{text}")
-        if "ERROR: AddressSanitizer" in text or "runtime error:" in text:
+        if r.returncode==99 or any(marker in text for marker in ("ERROR: AddressSanitizer", "ERROR: LeakSanitizer", "LeakSanitizer has encountered a fatal error", "AddressSanitizer:DEADLYSIGNAL", "runtime error:")):
             raise AssertionError(text)
         checks+=1;return text
     def location(data,endian="little"):
