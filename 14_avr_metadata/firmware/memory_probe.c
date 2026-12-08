@@ -226,6 +226,18 @@ int main(void) {
     cli();
     TCCR0B=0;
     if(!interrupt_seen) return 16;
+    /* Exercise both SRAM endpoints with the stack temporarily relocated.
+       No C code or calls while SP is relocated; restore overwritten bytes. */
+    uint8_t stack_bad;
+    __asm__ volatile(
+        "in r18, __SP_L__\n\tin r19, __SP_H__\n\t"
+        "ldi r30, lo8(%1)\n\tldi r31, hi8(%1)\n\t"
+        "ld r20, Z\n\tout __SP_H__, r31\n\tout __SP_L__, r30\n\t"
+        "ldi r21, 0xA5\n\tpush r21\n\tpop r22\n\t"
+        "out __SP_H__, r19\n\tout __SP_L__, r18\n\tst Z, r20\n\t"
+        "ldi %0, 0\n\tcp r21, r22\n\tbreq 1f\n\tldi %0, 1\n1:"
+        : "=&d"(stack_bad) : "n"(RAMSTART) : "r18","r19","r20","r21","r22","r30","r31","cc","memory");
+    if(stack_bad) return 17;
     DDRB |= _BV(LED_BIT);
     for(;;) { PORTB ^= _BV(LED_BIT); _delay_ms(100); }
 }
