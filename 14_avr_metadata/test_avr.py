@@ -89,6 +89,26 @@ def main():
         finally: generate.MODELS=saved
         call(["--mcu","atmega328p","--no-run"],high,need="node=256 CODE=257 METADATA=258")
 
+        # Two compatible nodes: higher priority wins; ties keep the first.
+        saved=generate.MODELS
+        try:
+            generate.MODELS=(MODELS[1], MODELS[1])
+            for first,second,winner in ((10,20,1),(20,10,0),(20,20,0)):
+                blob=bytearray(build())
+                md,_,_=location(blob)
+                # MD16: eight records and one sentinel.
+                # Each node has 24+8+4+2 bytes of metadata.
+                data_at=md+6+9*6
+                struct.pack_into("<H",blob,data_at+36,first)
+                struct.pack_into("<H",blob,data_at+38+36,second)
+                f=work/f"priority-{first}-{second}.ueec"
+                f.write_bytes(blob)
+                text=call(["--mcu","atmega328p","--no-run"],f,
+                          need=f"node={winner} CODE={winner+1} METADATA=3 priority={max(first,second)}")
+                assert "FLASH " not in text
+        finally:
+            generate.MODELS=saved
+
         # Inspect the format without the C parser, including the fixed node IDs.
         good=build();md,table,desc=location(good)
         assert struct.unpack_from("<HH",good,4)==(3,1)
