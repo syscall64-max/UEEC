@@ -204,6 +204,7 @@ static void avr_usage(const char *app)
            "  --list-devices       show the three supported device profiles\n"
            "  --list-nodes         inspect each node and its metadata\n"
            "  --groups             display target ISA groups\n"
+           "  --reset-test         verify execution again after virtual reset\n"
            "  --no-run             select without writing virtual Flash\n"
            "  --frequency HZ       configure the virtual MCU clock\n"
            "  --edges N            verify N output transitions (default 8)\n"
@@ -240,7 +241,7 @@ static void destroy_avr(avr_t *avr)
 int main(int argc,char **argv)
 {
     const char *mcu="atmega328p",*path=NULL,*vcd_path=NULL,*extract=NULL;
-    uint64_t frequency=0,edge_count=8,max_cycles=0;int list=0,no_run=0,groups=0;
+    uint64_t frequency=0,edge_count=8,max_cycles=0;int list=0,no_run=0,groups=0,reset_test=0;
     for (int i=1;i<argc;++i) {
         const char *a=argv[i];
         if (!strcmp(a,"--help")) {avr_usage(argv[0]);return 0;}
@@ -253,6 +254,7 @@ int main(int argc,char **argv)
         if (!strcmp(a,"--list-nodes")) list=1;
         else if (!strcmp(a,"--no-run")) no_run=1;
         else if (!strcmp(a,"--groups")) groups=1;
+        else if (!strcmp(a,"--reset-test")) reset_test=1;
         else if (i+1<argc && !strcmp(a,"--mcu")) mcu=argv[++i];
         else if (i+1<argc && !strcmp(a,"--vcd")) vcd_path=argv[++i];
         else if (i+1<argc && !strcmp(a,"--extract")) extract=argv[++i];
@@ -309,6 +311,10 @@ int main(int argc,char **argv)
     }
     avr_loadcode(avr,blob+(size_t)offset,(uint32_t)code.data_size,0);
     if (memcmp(avr->flash,blob+(size_t)offset,(size_t)code.data_size)) {fprintf(stderr,"error: virtual Flash verification failed\n");goto done;}
+    for (uint32_t i=(uint32_t)code.data_size;i<=avr->flashend;++i) {
+        if (avr->flash[i]!=0xffU) {fprintf(stderr,"error: virtual Flash erased tail verification failed\n");goto done;}
+    }
+    printf("FLASH full image and erased tail verified: %" PRIu32 " bytes\n",avr->flashend+1U);
     avr->codeend=(uint32_t)code.data_size;
     printf("FLASH bytes=%" PRIu64 " address=0 verified=yes metadata_written=no\n",code.data_size);
     free(candidates);candidates=NULL;free(blob);blob=NULL;
@@ -320,6 +326,18 @@ int main(int argc,char **argv)
         if (state==cpu_Crashed || state==cpu_Done) break;
     }
     avr_irq_unregister_notify(pin,gpio_changed,&watch);
+    if (reset_test && watch.edges>=edge_count && !watch.bad_timing) {
+        avr_reset(avr);
+        watch=(gpio_watch){.avr=avr,.blink=selected.blink,.level=-1};
+        avr_irq_register_notify(pin,gpio_changed,&watch);
+        uint64_t start=(uint64_t)avr->cycle;
+        while (watch.edges<edge_count && (uint64_t)avr->cycle-start<budget && !watch.bad_timing) {
+            int state=avr_run(avr);
+            if (state==cpu_Crashed || state==cpu_Done) break;
+        }
+        avr_irq_unregister_notify(pin,gpio_changed,&watch);
+        if (watch.edges>=edge_count && !watch.bad_timing) printf("RESET PASS: firmware restarted and GPIO timing verified\n");
+    }
     if (watch.edges>=edge_count && !watch.bad_timing) {
         printf("PASS: virtual Flash + AVR execution + %u GPIO transitions; half_period_ms=%u; timing_tolerance=1%%\n",
                watch.edges,(unsigned)selected.blink.half_period_ms);rc=0;

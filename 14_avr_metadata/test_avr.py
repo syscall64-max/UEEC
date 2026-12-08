@@ -26,7 +26,7 @@ def main():
         text=r.stdout+r.stderr
         if r.returncode<0 or (r.returncode==0)!=ok or (need and need not in text):
             raise AssertionError(f"{command}\nexit={r.returncode}\n{text}")
-        if "ERROR: AddressSanitizer" in text or "runtime error:" in text:
+        if r.returncode==99 or any(marker in text for marker in ("ERROR: AddressSanitizer", "ERROR: LeakSanitizer", "LeakSanitizer has encountered a fatal error", "AddressSanitizer:DEADLYSIGNAL", "runtime error:")):
             raise AssertionError(text)
         checks+=1;return text
     def location(data,endian="little"):
@@ -75,6 +75,11 @@ def main():
                     f=fixture(f"{model.name}-{endian}-{width}",endian=endian,width=width,reverse=True)
                     text=call(["--mcu",model.name,"--no-run"],f,need=f"node={2-index} CODE={3-index}")
                     assert "FLASH " not in text
+            for sw in (4,8):
+                for endian in ("little","big"):
+                    f=fixture(f"{model.name}-sh{sw*8}-{endian}",section_width=sw,endian=endian)
+                    call(["--mcu",model.name],f,need="PASS: virtual Flash + AVR execution + 8 GPIO transitions")
+            call(["--mcu",model.name,"--reset-test"],need="RESET PASS: firmware restarted and GPIO timing verified")
             # A file containing only another model must never be flashed.
             other=MODELS[(index+1)%3]
             call(["--mcu",model.name],fixture(model.name+"-wrong-device",models=[other.name]),ok=False,need="no compatible AVR node")
@@ -88,6 +93,26 @@ def main():
             high=fixture("node-256")
         finally: generate.MODELS=saved
         call(["--mcu","atmega328p","--no-run"],high,need="node=256 CODE=257 METADATA=258")
+
+        # Two compatible nodes: higher priority wins; ties keep the first.
+        saved=generate.MODELS
+        try:
+            generate.MODELS=(MODELS[1], MODELS[1])
+            for first,second,winner in ((10,20,1),(20,10,0),(20,20,0)):
+                blob=bytearray(build())
+                md,_,_=location(blob)
+                # MD16: eight records and one sentinel.
+                # Each node has 24+8+4+2 bytes of metadata.
+                data_at=md+6+9*6
+                struct.pack_into("<H",blob,data_at+36,first)
+                struct.pack_into("<H",blob,data_at+38+36,second)
+                f=work/f"priority-{first}-{second}.ueec"
+                f.write_bytes(blob)
+                text=call(["--mcu","atmega328p","--no-run"],f,
+                          need=f"node={winner} CODE={winner+1} METADATA=3 priority={max(first,second)}")
+                assert "FLASH " not in text
+        finally:
+            generate.MODELS=saved
 
         # Inspect the format without the C parser, including the fixed node IDs.
         good=build();md,table,desc=location(good)
