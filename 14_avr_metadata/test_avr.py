@@ -75,6 +75,7 @@ def main():
                     f=fixture(f"{model.name}-{endian}-{width}",endian=endian,width=width,reverse=True)
                     text=call(["--mcu",model.name,"--no-run"],f,need=f"node={2-index} CODE={3-index}")
                     assert "FLASH " not in text
+            call(["--mcu",model.name,"--reset-test"],need="RESET PASS: firmware restarted and GPIO timing verified")
             # A file containing only another model must never be flashed.
             other=MODELS[(index+1)%3]
             call(["--mcu",model.name],fixture(model.name+"-wrong-device",models=[other.name]),ok=False,need="no compatible AVR node")
