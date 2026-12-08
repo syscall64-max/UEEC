@@ -1,5 +1,6 @@
 /* Independent memory probe: blink only after all checks succeed. */
 #include <avr/io.h>
+#include <avr/interrupt.h>
 #include <avr/pgmspace.h>
 #include <avr/eeprom.h>
 #include <util/delay.h>
@@ -15,6 +16,12 @@ static uint8_t stack_probe(uint8_t n) {
     if(n) return (uint8_t)(stack_probe(n-1)+local[0]);
     return local[0];
 }
+static volatile uint8_t interrupt_seen;
+#if defined(TIM0_COMPA_vect)
+ISR(TIM0_COMPA_vect) { interrupt_seen=1; }
+#else
+ISR(TIMER0_COMPA_vect) { interrupt_seen=1; }
+#endif
 int main(void) {
     if(initialized!=0xA5 || stack_probe(5)!=15) return 1;
     for(uint16_t i=0;i<sizeof(ram);i++) if(ram[i]!=0) return 2;
@@ -204,6 +211,21 @@ int main(void) {
     uint16_t sp_during;
     __asm__ volatile("push r0\n\tin %A0, __SP_L__\n\tin %B0, __SP_H__\n\tpop r0" : "=&r"(sp_during) : : "memory");
     if(sp_before < RAMSTART || sp_before > RAMEND || sp_during != sp_before-1 || SP != sp_before) return 15;
+    /* Timer interrupt must execute and return to the interrupted code. */
+    TCCR0A=_BV(WGM01);
+    OCR0A=100;
+    TCNT0=0;
+#ifdef TIMSK0
+    TIMSK0 |= _BV(OCIE0A);
+#else
+    TIMSK |= _BV(OCIE0A);
+#endif
+    TCCR0B=_BV(CS01);
+    sei();
+    for(uint16_t wait=0;wait<10000 && !interrupt_seen;wait++) __asm__ volatile("nop");
+    cli();
+    TCCR0B=0;
+    if(!interrupt_seen) return 16;
     DDRB |= _BV(LED_BIT);
     for(;;) { PORTB ^= _BV(LED_BIT); _delay_ms(100); }
 }
