@@ -182,6 +182,23 @@ int main(void) {
     if(bad) return 13;
     __asm__ volatile("push r31\n\tpush r16\n\tldi r16, 170\n\tmov r31, r16\n\tcp r31, r16\n\tpop r16\n\tpop r31\n\tldi %0, 0\n\tbreq 1f\n\tldi %0, 1\n1:" : "=d"(bad) : : "cc", "memory");
     if(bad) return 13;
+    /* Read every Flash byte twice, including extended addresses. */
+    uint32_t hash1=0, hash2=0;
+    for(uint32_t a=0;a<=(uint32_t)FLASHEND;a++) {
+#ifdef RAMPZ
+        hash1=hash1*33U+pgm_read_byte_far(a);
+#else
+        hash1=hash1*33U+pgm_read_byte_near(a);
+#endif
+    }
+    for(uint32_t a=0;a<=(uint32_t)FLASHEND;a++) {
+#ifdef RAMPZ
+        hash2=hash2*33U+pgm_read_byte_far(a);
+#else
+        hash2=hash2*33U+pgm_read_byte_near(a);
+#endif
+    }
+    if(hash1!=hash2) return 14;
     DDRB |= _BV(LED_BIT);
     for(;;) { PORTB ^= _BV(LED_BIT); _delay_ms(100); }
 }
