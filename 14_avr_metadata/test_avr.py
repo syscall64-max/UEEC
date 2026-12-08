@@ -75,6 +75,10 @@ def main():
                     f=fixture(f"{model.name}-{endian}-{width}",endian=endian,width=width,reverse=True)
                     text=call(["--mcu",model.name,"--no-run"],f,need=f"node={2-index} CODE={3-index}")
                     assert "FLASH " not in text
+            for sw in (4,8):
+                for endian in ("little","big"):
+                    f=fixture(f"{model.name}-sh{sw*8}-{endian}",section_width=sw,endian=endian)
+                    call(["--mcu",model.name],f,need="PASS: virtual Flash + AVR execution + 8 GPIO transitions")
             call(["--mcu",model.name,"--reset-test"],need="RESET PASS: firmware restarted and GPIO timing verified")
             # A file containing only another model must never be flashed.
             other=MODELS[(index+1)%3]
