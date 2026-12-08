@@ -14,6 +14,10 @@ permissions:
   contents: read
 jobs:
   avr:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [normal, sanitizer, attiny85, atmega328p, atmega2560]
     runs-on: ubuntu-latest
     container: debian:13
     timeout-minutes: 20
@@ -24,31 +28,37 @@ jobs:
           apt-get install -y --no-install-recommends ca-certificates git build-essential pkg-config python3 gcc-avr binutils-avr avr-libc simavr libsimavr-dev
       - uses: actions/checkout@v4
       - name: Rebuild firmware and validate AVR execution
+        if: matrix.suite == 'normal'
         working-directory: 14_avr_metadata
         run: |
           make clean
           make test-all
       - name: Validate with ASan and UBSan
+        if: matrix.suite == 'sanitizer'
         working-directory: 14_avr_metadata
         env:
           ASAN_OPTIONS: detect_leaks=1:exitcode=99
           LSAN_OPTIONS: exitcode=99
-        run: make test-sanitize
+        run: make test-all && make test-sanitize
       - name: Run independent AVR memory probes through UEEC
+        if: matrix.suite != 'normal' && matrix.suite != 'sanitizer'
+        env:
+          MCU: ${{ matrix.suite }}
         working-directory: 14_avr_metadata
         run: |
+          make all
           cp firmware/blink.c build/blink-original.c
           trap 'cp build/blink-original.c firmware/blink.c; python3 tools/build_firmware.py; python3 generate.py' EXIT
           cp firmware/memory_probe.c firmware/blink.c
           python3 tools/build_firmware.py
           python3 generate.py --output build/memory.ueec
           mkdir -p build/results/memory
-          for mcu in attiny85 atmega328p atmega2560; do
+          for mcu in "$MCU"; do
             build/ueec-avr --mcu "$mcu" --max-cycles 50000000 build/memory.ueec > "build/results/memory/$mcu.log" 2>&1 || { cat "build/results/memory/$mcu.log"; exit 1; }
             cat "build/results/memory/$mcu.log"
           done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: avr-validation-results
+          name: avr-validation-results-${{ matrix.suite }}
           path: 14_avr_metadata/build/results/
