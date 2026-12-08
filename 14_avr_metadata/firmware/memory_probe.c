@@ -199,6 +199,11 @@ int main(void) {
 #endif
     }
     if(hash1!=hash2) return 14;
+    /* Verify stack pointer movement and restoration across a push/pop. */
+    uint16_t sp_before=SP;
+    uint16_t sp_during;
+    __asm__ volatile("push r0\n\tin %A0, __SP_L__\n\tin %B0, __SP_H__\n\tpop r0" : "=&r"(sp_during) : : "memory");
+    if(sp_before < RAMSTART || sp_before > RAMEND || sp_during != sp_before-1 || SP != sp_before) return 15;
     DDRB |= _BV(LED_BIT);
     for(;;) { PORTB ^= _BV(LED_BIT); _delay_ms(100); }
 }
