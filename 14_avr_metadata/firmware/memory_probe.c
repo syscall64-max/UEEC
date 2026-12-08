@@ -31,6 +31,27 @@ int main(void) {
         eeprom_write_byte(p,old);
         if(eeprom_read_byte(p)!=old) return 7;
     }
+    /* Exercise status and extended address registers without disturbing startup. */
+    uint8_t saved=SREG;
+    SREG=0x35;
+    uint8_t observed=SREG;
+    SREG=saved;
+    if(observed!=0x35) return 8;
+#ifdef RAMPZ
+    uint8_t rz=RAMPZ;
+    RAMPZ=1;
+    if(RAMPZ!=1) return 9;
+    RAMPZ=rz;
+    /* Unprogrammed upper Flash is erased; probe both sides of 64 KiB. */
+    if(pgm_read_byte_far(0x10000UL)!=0xFF) return 10;
+    if(pgm_read_byte_far((uint32_t)FLASHEND)!=0xFF) return 11;
+#endif
+#ifdef EIND
+    uint8_t ei=EIND;
+    EIND=1;
+    if(EIND!=1) return 12;
+    EIND=ei;
+#endif
     DDRB |= _BV(LED_BIT);
     for(;;) { PORTB ^= _BV(LED_BIT); _delay_ms(100); }
 }
