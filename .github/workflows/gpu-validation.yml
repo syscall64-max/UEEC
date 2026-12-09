@@ -40,7 +40,9 @@ jobs:
             readelf -h kernel.hsaco
             readelf -h kernel.hsaco | grep -E "AMDGPU|AMD GPU|AMD.*GPU"
             readelf -n kernel.hsaco
-            /opt/rocm/llvm/bin/llvm-objdump -d kernel.hsaco | head -n 100
+            /opt/rocm/llvm/bin/llvm-objdump --mcpu=gfx900 -d kernel.hsaco > kernel.disasm
+            cat kernel.disasm
+            grep -q s_endpgm kernel.disasm
             sha256sum host kernel.hsaco
             command -v gem5-vega-se || true
             find / -name apu_se.py -o -name gem5-vega-se 2>/dev/null || true
@@ -51,3 +53,39 @@ jobs:
           path: |
             23_gpu_validation/host
             23_gpu_validation/kernel.hsaco
+            23_gpu_validation/kernel.disasm
+  simulate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    needs: compile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gpu-bootstrap-binaries
+          path: 23_gpu_validation
+      - name: Obtain gem5 v24 source
+        run: |
+          git clone --depth 1 --branch v24.0.0.1 https://github.com/gem5/gem5.git gem5
+          git -C gem5 rev-parse HEAD
+          df -h
+          free -h
+      - name: Build Vega simulator and run independent binaries
+        run: |
+          chmod +x 23_gpu_validation/host
+          docker run --rm --entrypoint /bin/bash -v "$PWD:/work" -w /work ghcr.io/gem5/gcn-gpu@sha256:9c1c322bf4571a9f9d0b3f20c742ebf4b1e16e6193d7d5224ed97579923c2daf -exc '
+            cd /work/gem5
+            scons -Q -j2 build/VEGA_X86/gem5.opt
+            build/VEGA_X86/gem5.opt configs/example/apu_se.py --help > /work/23_gpu_validation/gem5-help.txt
+            cd /work/23_gpu_validation
+            set -o pipefail
+            /work/gem5/build/VEGA_X86/gem5.opt --outdir=m5out /work/gem5/configs/example/apu_se.py -n 3 --dgpu --gfx-version=gfx900 -c /work/23_gpu_validation/host -o /work/23_gpu_validation/kernel.hsaco 2>&1 | tee simulation.log
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpu-simulation-logs
+          path: |
+            23_gpu_validation/gem5-help.txt
+            23_gpu_validation/simulation.log
+            23_gpu_validation/m5out/
