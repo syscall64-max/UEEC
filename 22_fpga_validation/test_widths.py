@@ -78,4 +78,4 @@ for mode in ("reference","decoded"):
     put(mode+"_tb.v",tb)
     run("iverilog","-g2012","-s","tb","-o",mode+".vvp","design.v" if mode=="reference" else "decoded_sim.v",mode+"_tb.v")
     run("vvp",mode+".vvp")
-print(f"PASS {op.upper()}{n}: UEEC {(p/"design.ueec").stat().st_size} bytes, bitstream {len(code)} bytes")
+print(f"PASS {op.upper()}{n}: UEEC {(p/'design.ueec').stat().st_size} bytes, bitstream {len(code)} bytes")
