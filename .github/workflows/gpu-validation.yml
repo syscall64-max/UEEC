@@ -36,6 +36,13 @@ jobs:
             od -An -tx1 -N64 kernel.bundle
             python3 extract_bundle.py kernel.bundle kernel.hsaco
             hipcc --amdgpu-target=gfx900 host.cpp -o host
+            hipcc --amdgpu-target=gfx900 host_multi.cpp -o host_multi
+            for kind in arithmetic bitwise; do
+              hipcc --genco --amdgpu-target=gfx900 "$kind.cpp" -o "$kind.bundle"
+              python3 extract_bundle.py "$kind.bundle" "$kind.hsaco"
+              readelf -h "$kind.hsaco"
+            done
+            sha256sum arithmetic.hsaco bitwise.hsaco host_multi
             hipcc --amdgpu-target=gfx900 smoke.cpp -o smoke
             readelf -h host
             readelf -h kernel.hsaco
@@ -56,6 +63,9 @@ jobs:
             23_gpu_validation/kernel.hsaco
             23_gpu_validation/kernel.disasm
             23_gpu_validation/smoke
+            23_gpu_validation/host_multi
+            23_gpu_validation/arithmetic.hsaco
+            23_gpu_validation/bitwise.hsaco
   simulate:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
@@ -119,6 +129,22 @@ jobs:
               echo "PASS extracted UEEC $d"
             done
           '
+      - name: Package and verify three-node UEEC containers
+        working-directory: 23_gpu_validation
+        run: python3 ueec_gpu_multi.py
+      - name: Execute both independent GPU modules in one CPU process
+        run: |
+          chmod +x 23_gpu_validation/host_multi
+          docker run --rm --entrypoint /bin/bash -v "$PWD:/work" -w /work/23_gpu_validation ghcr.io/gem5/gcn-gpu@sha256:9c1c322bf4571a9f9d0b3f20c742ebf4b1e16e6193d7d5224ed97579923c2daf -exc '
+            set -o pipefail
+            ulimit -c 0
+            for d in . multi-little-* multi-big-*; do
+              /work/gem5/build/VEGA_X86/gem5.opt --outdir="$d/multi-out" /work/gem5/configs/example/apu_se.py -n 3 --dgpu --gfx-version=gfx900 -c "/work/23_gpu_validation/$d/host_multi" -o "/work/23_gpu_validation/$d/arithmetic.hsaco /work/23_gpu_validation/$d/bitwise.hsaco" 2>&1 | tee "$d/multi.log"
+              for op in add sub mul and or xor; do for n in 1 64 65 257 1024; do grep -Fxq "PASS GPU vector_$op n=$n" "$d/multi.log"; done; done
+              grep -Fxq "PASS two independent GPU modules" "$d/multi.log"
+              echo "PASS multi-module $d"
+            done
+          '
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -133,3 +159,11 @@ jobs:
             23_gpu_validation/ueec-*/kernel.hsaco
             23_gpu_validation/ueec-*/simulation.log
             23_gpu_validation/ueec-*/m5out/stats.txt
+
+            23_gpu_validation/multi.log
+            23_gpu_validation/multi-out/stats.txt
+            23_gpu_validation/multi-*/multi.ueec
+            23_gpu_validation/multi-*/host_multi
+            23_gpu_validation/multi-*/*.hsaco
+            23_gpu_validation/multi-*/multi.log
+            23_gpu_validation/multi-*/multi-out/stats.txt

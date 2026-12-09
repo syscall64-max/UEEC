@@ -1,4 +1,4 @@
-"""Strict two-node CPU/GPU ELF bootstrap profile; shared metadata design 1."""
+"""Bounded multi-node CPU/GPU ELF bootstrap profile; shared metadata design 1."""
 import struct
 
 CPU = (2 << 27) | (10 << 10) | (2 << 18) | (2 << 20) | 12
@@ -12,7 +12,7 @@ def pack(nodes, endian="little"):
     # Each node: (name, target, priority, raw bitstream).
     if endian not in ("little", "big"):
         raise ValueError("invalid endian")
-    if len(nodes) != 2 or {n[1] for n in nodes} != set(TARGETS):
+    if not 2 <= len(nodes) <= 64 or sum(n[1] == TARGETS[0] for n in nodes) != 1 or {n[1] for n in nodes} != set(TARGETS):
         raise ValueError("invalid node count")
     e = "<" if endian == "little" else ">"
     names = list(dict.fromkeys(n[0] for n in nodes))
@@ -48,7 +48,7 @@ def parse(blob):
         raise ValueError("invalid header")
     e = ">" if blob[3]&128 else "<"
     count, nn = struct.unpack_from(e+"HH",blob,4)
-    if count != 2 or not 1<=nn<=count:
+    if not 2 <= count <= 64 or not 1<=nn<=count:
         raise ValueError("invalid counts")
     pos=8
     def read(fmt):
@@ -108,7 +108,7 @@ def parse(blob):
             raise ValueError("invalid ELF architecture")
         priority=struct.unpack(e+"H",body[b[2]:c[2]])[0]
         result.append((names[indices[i]],target,priority,codes[i]))
-    if {n[1] for n in result} != set(TARGETS):
+    if sum(n[1] == TARGETS[0] for n in result) != 1 or {n[1] for n in result} != set(TARGETS):
         raise ValueError("missing role")
     return result
 
