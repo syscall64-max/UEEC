@@ -1,4 +1,4 @@
-# UEEC: Experimental Validation of a Unified Executable File Format for FPGA Configuration Bitstreams
+# UEEC: Experimental Demonstration of FPGA Configuration Bitstream Support
 
 George Modebadze
 
@@ -8,7 +8,7 @@ DOI: https://doi.org/10.5281/zenodo.25010428
 
 ## Abstract
 
-This study investigates whether the Unified Executable & Ecosystem Container (UEEC) can encapsulate FPGA configuration bitstreams without altering their contents and select a configuration for a specified target profile. An experimental implementation was evaluated using Lattice iCE40 HX8K-CT256 and HX1K-TQ144 targets. Twenty single-node configurations implement AND, OR, XOR and NOT at widths of 1, 8, 16, 32 and 64 bits. A separate multi-node experiment combines bitstreams for the two target devices and varies container byte order and node ordering. The validation pipeline synthesizes and routes HDL, constructs bitstreams, packages and extracts them through UEEC, reconstructs Verilog from the extracted bitstreams and simulates the reconstructed logic. All 21 CI jobs succeeded, comprising 11,260 functional checks, including 5,614 reference checks and 5,646 reconstructed-logic checks. Each single-node container adds 110 bytes to a 135,100-byte bitstream. The results demonstrate byte-preserving encapsulation and functional equivalence for the tested configurations and supplied target profiles. The experiment does not establish physical FPGA programming, timing closure or general FPGA compatibility.
+This technical report demonstrates existing UEEC capabilities; it does not propose a new FPGA technology, synthesis method, or configuration algorithm. The experiment investigates whether the Unified Executable & Ecosystem Container (UEEC) can encapsulate FPGA configuration bitstreams without altering their contents and select a configuration for a specified target profile. An experimental implementation was evaluated using Lattice iCE40 HX8K-CT256 and HX1K-TQ144 targets. Twenty single-node configurations implement AND, OR, XOR and NOT at widths of 1, 8, 16, 32 and 64 bits. A separate multi-node experiment combines bitstreams for the two target devices and varies container byte order and node ordering. The validation pipeline synthesizes and routes HDL, constructs bitstreams, packages and extracts them through UEEC, reconstructs Verilog from the extracted bitstreams and simulates the reconstructed logic. All 21 CI jobs succeeded, comprising 11,260 functional checks, including 5,614 reference checks and 5,646 reconstructed-logic checks. Each single-node container adds 110 bytes to a 135,100-byte bitstream. The results demonstrate byte-preserving encapsulation and functional equivalence for the tested configurations and supplied target profiles. The experiment does not establish physical FPGA programming, timing closure or general FPGA compatibility.
 
 Keywords: executable file format; UEEC; FPGA; configuration bitstream; heterogeneous targets; reproducibility.
 
@@ -16,7 +16,7 @@ Keywords: executable file format; UEEC; FPGA; configuration bitstream; heterogen
 
 FPGA configuration bitstreams represent device-specific configuration data rather than conventional processor instructions. A container intended for heterogeneous execution environments must distinguish those payloads from processor code without requiring their internal encoding to follow a common instruction set or byte order. This experiment evaluates UEEC as a packaging and selection layer, not as a synthesis tool or a replacement for FPGA vendor configuration formats.
 
-The research questions are whether an actual tool-generated bitstream can survive encapsulation and extraction byte-for-byte; whether reconstructed logic preserves the intended functionality; and whether two device-specific configurations can coexist in one container and be selected independently of structural endianness and node ordering.
+The demonstration objectives are to establish whether an actual tool-generated bitstream can survive encapsulation and extraction byte-for-byte; whether reconstructed logic preserves the intended functionality; and whether two device-specific configurations can coexist in one container and be selected independently of structural endianness and node ordering.
 
 ## 2. Experimental UEEC profile
 
@@ -49,7 +49,7 @@ All 21 CI jobs succeeded. The 20 single-node configurations each produced a 1351
 
 Both device-specific bitstreams were recovered exactly in all eight multi-node scenarios, and the reconstructed AND logic passed all 32 checks. Structural rejection and priority-related cases completed successfully. However, the priority test used identical payloads for competing same-target nodes, so the evidence does not independently distinguish the selected payload in that case.
 
-## 5. Discussion and limitations
+## 5. Scope and limitations
 
 The results support treating FPGA configuration data as an opaque UEEC CODE payload, with explicit metadata for target selection. They also demonstrate that structural byte order need not affect the device-native payload. No claim is made that bitstreams are portable across devices or that UEEC replaces the device configuration interface.
 
@@ -71,4 +71,4 @@ Validated source commit: e64588459b231c1da05ec785e052b188c91b6326. FPGA validati
 4. Project IceStorm, https://github.com/YosysHQ/icestorm.
 5. Icarus Verilog, https://github.com/steveicarus/iverilog.
 
-Publication status: research preprint, version 1.0; not peer reviewed.
+Publication status: technical demonstration, version 1.0; preprint, not peer reviewed.
