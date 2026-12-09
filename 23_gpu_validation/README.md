@@ -21,4 +21,10 @@ gem5 AMD VEGA/GFX9 model: https://www.gem5.org/documentation/general_docs/gpu_mo
 
 Full system model: https://www.gem5.org/documentation/general_docs/gpu_models/gpufs
 
-The ROCm release, simulator version, guest image and target must be matched and pinned. CI availability and module-load support remain unverified. No GPU execution is claimed until the actual workload succeeds.
+The ROCm release, simulator version, guest image and target must be matched and pinned. The bootstrap workload passed in gem5; see the verified evidence below.
+
+## Verified experimental checkpoint — 2026-12-09
+
+[Run 18](https://github.com/syscall64-max/UEEC/actions/runs/48343609958), source commit `5b68a92df6c79f05552229294a622ee2111833fd`: compile and simulate both passed. Six uint32 operations (add, sub, mul, and, or, xor), five lengths (1, 64, 65, 257, 1024), five execution configurations (unwrapped reference and four UEEC endian/order variants). Logs contain 150 successful operation/length cases, representing 42,330 element comparisons including repeated executions. Of these, 33,864 are from extracted UEEC payloads. Byte-exact extraction and basic malformed/absent-selection checks passed. [Simulation artifact](https://github.com/syscall64-max/UEEC/actions/runs/48343609958/artifacts/16306210756).
+
+Scope: simulated AMD gfx900 only; full host ELF and GPU HSACO are carried as opaque CODE payloads. Native UEEC host execution, additional GPU nodes, physical GPU execution and comprehensive parser security are not validated. Physical GPU tests are outside this demonstration's scope. hipMemset triggered a simulator/runtime fault in run 11; the validated workload initializes the output using host-to-device copies instead. No new GPU technology or performance superiority is claimed.
