@@ -24,7 +24,7 @@ Each multi-node record associates a name, target, priority and opaque CODE paylo
 
 ## 3. Experimental method
 
-The experiments run on GitHub Actions Ubuntu 24.04 runners. Yosys synthesizes the HDL; nextpnr-ice40 maps and routes the design for the selected target; IceStorm icepack produces the bitstream. The UEEC packer stores it in CODE, and the extractor recovers it for the requested target. The original and recovered byte sequences are compared directly. iceunpack and icepack provide a second round-trip comparison. icebox_vlog reconstructs a Verilog netlist from the recovered configuration, and Icarus Verilog simulates its behavior.
+The experiments run on GitHub Actions Ubuntu 24.04 runners. The package installation log of multi-target job 148077518420 records Yosys 0.33-5build2 (upstream 0.33, git 2584903a060), nextpnr-ice40 0.6-3build5, fpga-icestorm 0~20230218gitd20a5e9-1 and Icarus Verilog 12.0-2build2. Yosys synthesizes the HDL; nextpnr-ice40 maps and routes the design for the selected target; IceStorm icepack produces the bitstream. The UEEC packer stores it in CODE, and the extractor recovers it for the requested target. The original and recovered byte sequences are compared directly. iceunpack and icepack provide a second round-trip comparison. icebox_vlog reconstructs a Verilog netlist from the recovered configuration, and Icarus Verilog simulates its behavior.
 
 The multi-bit test obtains the routed I/O mapping from nextpnr JSON rather than assuming the reconstructed port order. Redundant wire declarations of already-declared ANSI ports are removed for simulator compatibility. For one-bit AND, the symmetry of the two inputs permits either input ordering.
 
@@ -69,4 +69,4 @@ Validated source commit: e64588459b231c1da05ec785e052b188c91b6326. FPGA validati
 4. Project IceStorm, https://github.com/YosysHQ/icestorm.
 5. Icarus Verilog, https://github.com/steveicarus/iverilog.
 
-Publication status: manuscript draft; bibliography, exact software versions and author approval remain to be finalized. No DOI has been assigned to this FPGA study.
+Publication status: manuscript draft; formal bibliography and author approval remain to be finalized. No DOI has been assigned to this FPGA study.
