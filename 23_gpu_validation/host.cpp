@@ -29,7 +29,9 @@ int main(int argc,char **argv) {
         HIP(hipMalloc(&da,bytes)); HIP(hipMalloc(&db,bytes)); HIP(hipMalloc(&dc,bytes));
         HIP(hipMemcpy(da,a.data(),bytes,hipMemcpyHostToDevice));
         HIP(hipMemcpy(db,b.data(),bytes,hipMemcpyHostToDevice));
-        HIP(hipMemset(dc,0,bytes));
+        // Initialize with a sentinel through the independently validated copy path.
+        std::vector<uint32_t> sentinel(n, 0xdeadbeefu);
+        HIP(hipMemcpy(dc,sentinel.data(),bytes,hipMemcpyHostToDevice));
         void *args[]={&da,&db,&dc,&n};
         HIP(hipModuleLaunchKernel(function,(n+63)/64,1,1,64,1,1,0,nullptr,args,nullptr));
         HIP(hipDeviceSynchronize());
