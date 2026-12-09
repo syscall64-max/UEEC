@@ -5,7 +5,7 @@ CPU = (2 << 27) | (10 << 10) | (2 << 18) | (2 << 20) | 12
 GPU = (2 << 27) | (3 << 7)
 TARGET_KIND = 0x400  # provisional research identifier
 PRIORITY_KIND = 2
-TARGETS = (b"CPU:x86-64:Linux:ELF64:host:vector_add", b"GPU:AMD:gfx900:HSACO:ABI1:vector_add")
+TARGETS = (b"CPU:x86-64:Linux:ELF64:host:vector_suite", b"GPU:AMD:gfx900:HSACO:ABI1:vector_suite")
 WORDS = dict(zip(TARGETS, (CPU, GPU)))
 
 def pack(nodes, endian="little"):
@@ -127,15 +127,15 @@ if __name__ == "__main__":
     import hashlib
     host = Path("host").read_bytes()
     gpu = Path("kernel.hsaco").read_bytes()
-    nodes = [(b"vector_add", TARGETS[0], 0, host), (b"vector_add", TARGETS[1], 0, gpu)]
+    nodes = [(b"vector_suite", TARGETS[0], 0, host), (b"vector_suite", TARGETS[1], 0, gpu)]
     for endian in ("little", "big"):
         for reverse in (False, True):
             out = Path("ueec-" + endian + ("-reverse" if reverse else "-forward"))
             out.mkdir(exist_ok=True)
             blob = pack(nodes[::-1] if reverse else nodes, endian)
-            (out / "vector_add.ueec").write_bytes(blob)
+            (out / "vector_suite.ueec").write_bytes(blob)
             for name, target, original in (("host", TARGETS[0], host), ("kernel.hsaco", TARGETS[1], gpu)):
-                extracted = select(blob, target, b"vector_add")
+                extracted = select(blob, target, b"vector_suite")
                 if extracted != original:
                     raise ValueError("payload mismatch")
                 (out / name).write_bytes(extracted)
@@ -148,7 +148,7 @@ if __name__ == "__main__":
                     pass
                 else:
                     raise ValueError("accepted malformed container")
-            for target, name in ((b"unknown", b"vector_add"), (TARGETS[0], b"missing")):
+            for target, name in ((b"unknown", b"vector_suite"), (TARGETS[0], b"missing")):
                 try:
                     select(blob,target,name)
                 except ValueError:
