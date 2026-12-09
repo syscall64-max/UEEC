@@ -1,0 +1,52 @@
+name: Package FPGA research
+on:
+  push:
+    branches: [fpga-evidence]
+    paths: ['.github/workflows/package-fpga-research.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    if: github.ref == 'refs/heads/fpga-evidence'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install document tools
+        run: sudo apt-get update && sudo apt-get install -y pandoc texlive-xetex texlive-latex-extra poppler-utils fonts-liberation
+      - name: Build review package
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd evidence/fpga/run-48237920950
+          sha256sum -c SHA256SUMS
+          cd "$root"
+          mkdir -p distribution/fpga staging/UEEC-FPGA
+          pandoc evidence/fpga/PAPER_DRAFT.md --pdf-engine=xelatex -V geometry:margin=25mm -V fontsize=11pt -V mainfont="Liberation Serif" -V colorlinks=true -o distribution/fpga/UEEC-FPGA-review.pdf
+          pdfinfo distribution/fpga/UEEC-FPGA-review.pdf
+          pdftotext distribution/fpga/UEEC-FPGA-review.pdf /tmp/paper.txt
+          grep -q '11,260' /tmp/paper.txt
+          pdftoppm -r 100 -png distribution/fpga/UEEC-FPGA-review.pdf /tmp/paper
+          git archive e64588459b231c1da05ec785e052b188c91b6326 22_fpga_validation .github/workflows/fpga-validation.yml FORMAT_SPECIFICATION.md | tar -x -C staging/UEEC-FPGA
+          cp -a evidence/fpga staging/UEEC-FPGA/evidence
+          cp distribution/fpga/UEEC-FPGA-review.pdf staging/UEEC-FPGA/
+          cp 22_fpga_validation/{README.md,VALIDATION.md,ARTIFACTS.json} staging/UEEC-FPGA/22_fpga_validation/
+          (cd staging/UEEC-FPGA && find . -type f ! -name PACKAGE-SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > PACKAGE-SHA256SUMS && sha256sum -c PACKAGE-SHA256SUMS)
+          (cd staging && zip -qr "$root/distribution/fpga/UEEC-FPGA-research.zip" UEEC-FPGA)
+          unzip -t distribution/fpga/UEEC-FPGA-research.zip
+          (cd distribution/fpga && sha256sum *.pdf *.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fpga-publication-review
+          path: |
+            distribution/fpga
+            /tmp/paper-*.png
+      - name: Preserve review package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add distribution/fpga
+          git diff --cached --quiet || git commit -m "Preserve FPGA review PDF and verified research package"
+          git push origin HEAD:fpga-evidence
