@@ -70,6 +70,7 @@ its own directory with stage-specific build or Python test instructions:
 | `19_ueec_client_compile/` | Client-side compilation and offline execution |
 | `20_ueec_server_compile/` | Server-side compilation and compact/granulated native delivery |
 | `21_ueec2elf/` | Experimental UEEC-to-ELF conversion |
+| `22_fpga_validation/` | [FPGA bitstream container integration and functional simulation](22_fpga_validation/README.md) |
 
 ## Building
 
