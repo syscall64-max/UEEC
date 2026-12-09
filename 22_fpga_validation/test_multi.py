@@ -23,17 +23,26 @@ def reject(fn):
     raise AssertionError("invalid selection/container accepted")
 
 for endian in ("little","big"):
-    for order in (nodes, nodes[::-1]):
+    for order_id, order in enumerate((nodes, nodes[::-1])):
         blob = pack(order,endian)
         assert parse(blob)==order
         for target,code,device in ((TARGETS[0],a,"hx8k"),(TARGETS[1],b,"hx1k")):
             loaded=select(blob,target,b"and")
             assert loaded==code
-            stem=f"{endian}-{device}"
+            stem=f"{endian}-{device}-{order_id}"
             Path(stem+".bin").write_bytes(loaded)
             run("iceunpack",stem+".bin",stem+".asc")
             run("icepack",stem+".asc",stem+"-roundtrip.bin")
             assert Path(stem+"-roundtrip.bin").read_bytes()==code
+            folder=Path(stem+"-sim")
+            folder.mkdir(exist_ok=True)
+            with (folder/"decoded.v").open("w") as out:
+                subprocess.run(["icebox_vlog","-n","logic_and",stem+".asc"],stdout=out,check=True)
+            (folder/"tb.v").write_bytes(Path("tb.v").read_bytes())
+            subprocess.run(["python3","../test_decoded.py"],cwd=folder,check=True)
+            subprocess.run(["iverilog","-g2012","-s","tb","-o","decoded.vvp","decoded_sim.v","decoded_tb.v"],cwd=folder,check=True)
+            subprocess.run(["vvp","decoded.vvp"],cwd=folder,check=True)
+            print(f"PASS functional {endian} {device} order={order_id}: 4 vectors")
         reject(lambda: select(blob,b"wrong",b"and"))
         reject(lambda: select(blob,TARGETS[0],b"missing"))
         reject(lambda: parse(blob[:-1]))
