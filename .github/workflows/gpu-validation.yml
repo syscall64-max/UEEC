@@ -70,16 +70,30 @@ jobs:
           git -C gem5 rev-parse HEAD
           df -h
           free -h
-      - name: Build Vega simulator and run independent binaries
+      - uses: actions/cache/restore@v4
+        id: gem5-cache
+        with:
+          path: gem5/build/VEGA_X86/gem5.opt
+          key: gem5-vega-v24.0.0.1-rocm401-opt-v1
+      - name: Build Vega simulator
+        run: |
+          docker run --rm --entrypoint /bin/bash -v "$PWD:/work" -w /work/gem5 ghcr.io/gem5/gcn-gpu@sha256:9c1c322bf4571a9f9d0b3f20c742ebf4b1e16e6193d7d5224ed97579923c2daf -exc "test -x build/VEGA_X86/gem5.opt || scons -Q -j2 build/VEGA_X86/gem5.opt"
+      - uses: actions/cache/save@v4
+        if: success() && steps.gem5-cache.outputs.cache-hit != 'true'
+        with:
+          path: gem5/build/VEGA_X86/gem5.opt
+          key: gem5-vega-v24.0.0.1-rocm401-opt-v1
+      - name: Run independent binaries
         run: |
           chmod +x 23_gpu_validation/host
           docker run --rm --entrypoint /bin/bash -v "$PWD:/work" -w /work ghcr.io/gem5/gcn-gpu@sha256:9c1c322bf4571a9f9d0b3f20c742ebf4b1e16e6193d7d5224ed97579923c2daf -exc '
             cd /work/gem5
-            scons -Q -j2 build/VEGA_X86/gem5.opt
             build/VEGA_X86/gem5.opt configs/example/apu_se.py --help > /work/23_gpu_validation/gem5-help.txt
             cd /work/23_gpu_validation
             set -o pipefail
+            export AMD_LOG_LEVEL=4
             /work/gem5/build/VEGA_X86/gem5.opt --outdir=m5out /work/gem5/configs/example/apu_se.py -n 3 --dgpu --gfx-version=gfx900 -c /work/23_gpu_validation/host -o /work/23_gpu_validation/kernel.hsaco 2>&1 | tee simulation.log
+            for n in 1 64 65 257 1024; do grep -Fxq "PASS GPU vector_add n=$n" simulation.log; done
           '
       - uses: actions/upload-artifact@v4
         if: always()
