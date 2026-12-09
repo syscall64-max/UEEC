@@ -1,0 +1,48 @@
+name: Archive GPU research evidence
+on:
+  push:
+    branches: [gpu-validation]
+    paths: ['.github/workflows/gpu-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gpu-validation
+      - name: Download exact original artifacts and verify checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/gpu/run-48351371610
+          cd evidence/gpu/run-48351371610
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16312140431/zip > gpu-simulation-logs.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/16305524829/zip > gpu-bootstrap-binaries.zip
+          printf '%s\n' 'a46e0bda3c8776f11686dde19e3354f1b6ebd6e24bae707307ae36a0cdbc4bf6  gpu-simulation-logs.zip' '0ec3dd0eebc1763481e6248aed8d59c2c90342c62d7dbbdb2c598c8c8eae8891  gpu-bootstrap-binaries.zip' > ORIGINAL_SHA256SUMS
+          sha256sum -c ORIGINAL_SHA256SUMS
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/48351371610/logs > workflow-logs.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/48351371610 > run.json
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/48351371610/jobs > jobs.json
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/48351371610/artifacts > artifacts.json
+          for z in *.zip; do unzip -tq "$z"; done
+          sha256sum *.zip > ARCHIVE_SHA256SUMS
+          split -b 25000000 -d -a 2 gpu-simulation-logs.zip gpu-simulation-logs.zip.part-
+          cat gpu-simulation-logs.zip.part-* | cmp - gpu-simulation-logs.zip
+          rm gpu-simulation-logs.zip
+          sha256sum *.part-* gpu-bootstrap-binaries.zip workflow-logs.zip *.json > STORED_SHA256SUMS
+          printf '%s\n' 'Original run: 48351371610' 'Validated commit: e2e599a522259958ac1b6285758601818ec24abb' 'Reconstruct: cat gpu-simulation-logs.zip.part-* > gpu-simulation-logs.zip' 'Verify: sha256sum -c ARCHIVE_SHA256SUMS' > README.txt
+      - name: Preserve evidence on dedicated branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c gpu-evidence
+          git add -f evidence/gpu/run-48351371610
+          git commit -m 'Preserve exact GPU run 20 evidence and archive checksums'
+          git push origin HEAD:refs/heads/gpu-evidence
