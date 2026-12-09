@@ -34,15 +34,7 @@ jobs:
             hipcc --genco --amdgpu-target=gfx900 kernel.cpp -o kernel.bundle
             file kernel.bundle
             od -An -tx1 -N64 kernel.bundle
-            bundler=/opt/rocm/llvm/bin/clang-offload-bundler
-            if readelf -h kernel.bundle >/dev/null 2>&1; then
-              cp kernel.bundle kernel.hsaco
-            else
-              "$bundler" -type=o -inputs=kernel.bundle -list
-              target=$("$bundler" -type=o -inputs=kernel.bundle -list | grep gfx900 | head -n1)
-              test -n "$target"
-              "$bundler" -unbundle -type=o -targets="$target" -inputs=kernel.bundle -outputs=kernel.hsaco
-            fi
+            python3 extract_bundle.py kernel.bundle kernel.hsaco
             hipcc --amdgpu-target=gfx900 host.cpp -o host
             readelf -h host
             readelf -h kernel.hsaco
