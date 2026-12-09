@@ -94,3 +94,27 @@ jobs:
         with:
           name: and-${{ matrix.width }}
           path: 22_fpga_validation/and${{ matrix.width }}
+  ice40-logic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        op: [or, xor, not]
+        width: [1, 8, 16, 32, 64]
+    defaults:
+      run:
+        working-directory: 22_fpga_validation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FPGA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys nextpnr-ice40 fpga-icestorm iverilog
+      - name: Validate logic through UEEC
+        run: python3 test_widths.py ${{ matrix.width }} ${{ matrix.op }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.op }}-${{ matrix.width }}
+          path: 22_fpga_validation/${{ matrix.op }}${{ matrix.width }}
