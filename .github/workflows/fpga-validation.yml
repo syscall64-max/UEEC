@@ -1,0 +1,142 @@
+name: FPGA validation
+on:
+  push:
+    branches: [fpga-validation]
+    paths:
+      - '22_fpga_validation/**'
+      - '.github/workflows/fpga-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ice40-and:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: 22_fpga_validation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FPGA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys nextpnr-ice40 fpga-icestorm iverilog
+      - name: Reference simulation
+        run: |
+          iverilog -g2012 -s tb -o reference.vvp logic_and.v tb.v
+          vvp reference.vvp
+      - name: Synthesize and route
+        run: |
+          yosys -p 'synth_ice40 -top logic_and -json logic_and.json' logic_and.v
+          nextpnr-ice40 --hx8k --package ct256 --json logic_and.json --asc logic_and.asc
+          icepack logic_and.asc logic_and.bin
+          test -s logic_and.bin
+      - name: UEEC pack and load
+        run: |
+          python3 ueec_fpga.py pack logic_and.bin logic_and.ueec
+          python3 ueec_fpga.py extract logic_and.ueec loaded.bin
+          cmp logic_and.bin loaded.bin
+          python3 - <<'PY'
+          from ueec_fpga import pack, extract, TARGET
+          blob = pack(b"test")
+          assert extract(blob, TARGET) == b"test"
+          for bad, target in [(blob, b"wrong"), (blob[:-1], TARGET), (b"bad", TARGET)]:
+              try:
+                  extract(bad, target)
+              except ValueError:
+                  continue
+              raise AssertionError("invalid input accepted")
+          print("PASS: wrong target and malformed container rejected")
+          PY
+      - name: Decode bitstream
+        run: |
+          iceunpack loaded.bin decoded.asc
+          icepack decoded.asc roundtrip.bin
+          cmp logic_and.bin roundtrip.bin
+          icebox_vlog -n logic_and decoded.asc > decoded.v
+          cat decoded.v
+      - name: Test decoded FPGA logic
+        run: |
+          python3 test_decoded.py
+          iverilog -g2012 -s tb -o decoded.vvp decoded_sim.v decoded_tb.v
+          vvp decoded.vvp
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ice40-and
+          path: |
+            22_fpga_validation/*.ueec
+            22_fpga_validation/*.asc
+            22_fpga_validation/*.bin
+            22_fpga_validation/*.v
+            22_fpga_validation/*.json
+  ice40-and-widths:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [8, 16, 32, 64]
+    defaults:
+      run:
+        working-directory: 22_fpga_validation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FPGA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys nextpnr-ice40 fpga-icestorm iverilog
+      - name: Validate multi-bit AND
+        run: python3 test_widths.py ${{ matrix.width }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: and-${{ matrix.width }}
+          path: 22_fpga_validation/and${{ matrix.width }}
+  ice40-logic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        op: [or, xor, not]
+        width: [1, 8, 16, 32, 64]
+    defaults:
+      run:
+        working-directory: 22_fpga_validation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FPGA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys nextpnr-ice40 fpga-icestorm iverilog
+      - name: Validate logic through UEEC
+        run: python3 test_widths.py ${{ matrix.width }} ${{ matrix.op }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.op }}-${{ matrix.width }}
+          path: 22_fpga_validation/${{ matrix.op }}${{ matrix.width }}
+  ice40-multi-target:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: 22_fpga_validation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FPGA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys nextpnr-ice40 fpga-icestorm iverilog
+      - name: Validate endian and multi-node selection
+        run: python3 test_multi.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multi-target-fpga
+          path: |
+            22_fpga_validation/little*
+            22_fpga_validation/big*
+            22_fpga_validation/hx*
