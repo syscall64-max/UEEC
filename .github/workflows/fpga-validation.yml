@@ -118,3 +118,25 @@ jobs:
         with:
           name: ${{ matrix.op }}-${{ matrix.width }}
           path: 22_fpga_validation/${{ matrix.op }}${{ matrix.width }}
+  ice40-multi-target:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: 22_fpga_validation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FPGA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys nextpnr-ice40 fpga-icestorm iverilog
+      - name: Validate endian and multi-node selection
+        run: python3 test_multi.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multi-target-fpga
+          path: |
+            22_fpga_validation/little*
+            22_fpga_validation/big*
+            22_fpga_validation/hx*
