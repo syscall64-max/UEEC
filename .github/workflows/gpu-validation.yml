@@ -103,6 +103,20 @@ jobs:
             /work/gem5/build/VEGA_X86/gem5.opt --outdir=m5out /work/gem5/configs/example/apu_se.py -n 3 --dgpu --gfx-version=gfx900 -c /work/23_gpu_validation/host -o /work/23_gpu_validation/kernel.hsaco 2>&1 | tee simulation.log
             for n in 1 64 65 257 1024; do grep -Fxq "PASS GPU vector_add n=$n" simulation.log; done
           '
+      - name: Package and verify heterogeneous UEEC containers
+        working-directory: 23_gpu_validation
+        run: python3 ueec_gpu.py
+      - name: Execute each extracted CPU and GPU payload in gem5
+        run: |
+          docker run --rm --entrypoint /bin/bash -v "$PWD:/work" -w /work/23_gpu_validation ghcr.io/gem5/gcn-gpu@sha256:9c1c322bf4571a9f9d0b3f20c742ebf4b1e16e6193d7d5224ed97579923c2daf -exc '
+            set -o pipefail
+            ulimit -c 0
+            for d in ueec-little-forward ueec-little-reverse ueec-big-forward ueec-big-reverse; do
+              /work/gem5/build/VEGA_X86/gem5.opt --outdir="$d/m5out" /work/gem5/configs/example/apu_se.py -n 3 --dgpu --gfx-version=gfx900 -c "/work/23_gpu_validation/$d/host" -o "/work/23_gpu_validation/$d/kernel.hsaco" 2>&1 | tee "$d/simulation.log"
+              for n in 1 64 65 257 1024; do grep -Fxq "PASS GPU vector_add n=$n" "$d/simulation.log"; done
+              echo "PASS extracted UEEC $d"
+            done
+          '
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -112,3 +126,8 @@ jobs:
             23_gpu_validation/simulation.log
             23_gpu_validation/smoke.log
             23_gpu_validation/m5out/
+            23_gpu_validation/ueec-*/vector_add.ueec
+            23_gpu_validation/ueec-*/host
+            23_gpu_validation/ueec-*/kernel.hsaco
+            23_gpu_validation/ueec-*/simulation.log
+            23_gpu_validation/ueec-*/m5out/stats.txt
