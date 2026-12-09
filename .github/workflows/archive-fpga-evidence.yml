@@ -1,0 +1,51 @@
+name: Archive FPGA evidence
+on:
+  push:
+    branches: [fpga-evidence]
+    paths: ['.github/workflows/archive-fpga-evidence.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/fpga-evidence'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify original evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/fpga/run-48237920950
+          python3 - <<'PY'
+          import hashlib, json, pathlib, subprocess, zipfile
+          manifest=json.loads(pathlib.Path("22_fpga_validation/ARTIFACTS.json").read_text())
+          assert manifest["run"]==48237920950
+          assert len(manifest["artifacts"])==21
+          dest=pathlib.Path("evidence/fpga/run-48237920950")
+          for a in manifest["artifacts"]:
+              path=dest/(a["name"]+".zip")
+              with path.open("wb") as out:
+                  subprocess.run(["gh","api",f"repos/{__import__('os').environ['GITHUB_REPOSITORY']}/actions/artifacts/{a['id']}/zip"],stdout=out,check=True)
+              data=path.read_bytes()
+              assert len(data)==a["size_in_bytes"],path
+              assert "sha256:"+hashlib.sha256(data).hexdigest()==a["digest"],path
+              with zipfile.ZipFile(path) as z:
+                  assert z.testzip() is None,path
+              print("VERIFIED",path,flush=True)
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/48237920950/logs" > evidence/fpga/run-48237920950/workflow-logs.zip
+          unzip -t evidence/fpga/run-48237920950/workflow-logs.zip
+          cd evidence/fpga/run-48237920950
+          sha256sum *.zip > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Commit archived evidence
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add evidence/fpga/run-48237920950
+          git diff --cached --quiet || git commit -m "Archive verified FPGA validation run 48237920950"
+          git push origin HEAD:fpga-evidence
