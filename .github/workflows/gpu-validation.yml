@@ -30,10 +30,25 @@ jobs:
             fi
             hipcc --version
             cp kernel.hip kernel.cpp
-            hipcc --genco --offload-arch=gfx900 kernel.cpp -o kernel.hsaco
-            hipcc --offload-arch=gfx900 host.cpp -o host
+            export HCC_AMDGPU_TARGET=gfx900
+            hipcc --genco --amdgpu-target=gfx900 kernel.cpp -o kernel.bundle
+            file kernel.bundle
+            od -An -tx1 -N64 kernel.bundle
+            bundler=/opt/rocm/llvm/bin/clang-offload-bundler
+            if readelf -h kernel.bundle >/dev/null 2>&1; then
+              cp kernel.bundle kernel.hsaco
+            else
+              "$bundler" -type=o -inputs=kernel.bundle -list
+              target=$("$bundler" -type=o -inputs=kernel.bundle -list | grep gfx900 | head -n1)
+              test -n "$target"
+              "$bundler" -unbundle -type=o -targets="$target" -inputs=kernel.bundle -outputs=kernel.hsaco
+            fi
+            hipcc --amdgpu-target=gfx900 host.cpp -o host
             readelf -h host
             readelf -h kernel.hsaco
+            readelf -h kernel.hsaco | grep -E 'AMDGPU|AMD GPU|AMD.*GPU'
+            readelf -n kernel.hsaco
+            /opt/rocm/llvm/bin/llvm-objdump -d kernel.hsaco | head -n 100
             sha256sum host kernel.hsaco
             command -v gem5-vega-se || true
             find / -name apu_se.py -o -name gem5-vega-se 2>/dev/null || true
