@@ -20,7 +20,9 @@ int main(int argc,char **argv) {
     hipModule_t module;
     hipFunction_t function;
     HIP(hipModuleLoad(&module,argv[1]));
-    HIP(hipModuleGetFunction(&function,module,"vector_add"));
+    const char *symbols[]={"vector_add","vector_sub","vector_mul","vector_and","vector_or","vector_xor"};
+    for(unsigned op=0;op<6;++op) {
+    HIP(hipModuleGetFunction(&function,module,symbols[op]));
     for(unsigned n: {1u,64u,65u,257u,1024u}) {
         std::vector<uint32_t> a(n),b(n),out(n,0);
         for(unsigned i=0;i<n;++i) { a[i]=0xffffffffu-i*7u; b[i]=i*31u+2u; }
@@ -36,9 +38,14 @@ int main(int argc,char **argv) {
         HIP(hipModuleLaunchKernel(function,(n+63)/64,1,1,64,1,1,0,nullptr,args,nullptr));
         HIP(hipDeviceSynchronize());
         HIP(hipMemcpy(out.data(),dc,bytes,hipMemcpyDeviceToHost));
-        for(unsigned i=0;i<n;++i) if(out[i]!=a[i]+b[i]) { std::fprintf(stderr,"mismatch n=%u i=%u\n",n,i); return 5; }
+        for(unsigned i=0;i<n;++i) {
+            uint32_t expected=0;
+            switch(op) { case 0: expected=a[i]+b[i]; break; case 1: expected=a[i]-b[i]; break; case 2: expected=a[i]*b[i]; break; case 3: expected=a[i]&b[i]; break; case 4: expected=a[i]|b[i]; break; case 5: expected=a[i]^b[i]; break; }
+            if(out[i]!=expected) { std::fprintf(stderr,"mismatch %s n=%u i=%u\n",symbols[op],n,i); return 5; }
+        }
         HIP(hipFree(da)); HIP(hipFree(db)); HIP(hipFree(dc));
-        std::printf("PASS GPU vector_add n=%u\n",n);
+        std::printf("PASS GPU %s n=%u\n",symbols[op],n);
+    }
     }
     HIP(hipModuleUnload(module));
     return 0;
