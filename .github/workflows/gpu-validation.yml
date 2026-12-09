@@ -36,6 +36,7 @@ jobs:
             od -An -tx1 -N64 kernel.bundle
             python3 extract_bundle.py kernel.bundle kernel.hsaco
             hipcc --amdgpu-target=gfx900 host.cpp -o host
+            hipcc --amdgpu-target=gfx900 smoke.cpp -o smoke
             readelf -h host
             readelf -h kernel.hsaco
             readelf -h kernel.hsaco | grep -E "AMDGPU|AMD GPU|AMD.*GPU"
@@ -54,6 +55,7 @@ jobs:
             23_gpu_validation/host
             23_gpu_validation/kernel.hsaco
             23_gpu_validation/kernel.disasm
+            23_gpu_validation/smoke
   simulate:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
@@ -85,13 +87,19 @@ jobs:
           key: gem5-vega-v24.0.0.1-rocm401-opt-v1
       - name: Run independent binaries
         run: |
-          chmod +x 23_gpu_validation/host
+          chmod +x 23_gpu_validation/host 23_gpu_validation/smoke
           docker run --rm --entrypoint /bin/bash -v "$PWD:/work" -w /work ghcr.io/gem5/gcn-gpu@sha256:9c1c322bf4571a9f9d0b3f20c742ebf4b1e16e6193d7d5224ed97579923c2daf -exc '
             cd /work/gem5
             build/VEGA_X86/gem5.opt configs/example/apu_se.py --help > /work/23_gpu_validation/gem5-help.txt
             cd /work/23_gpu_validation
             set -o pipefail
             export AMD_LOG_LEVEL=4
+            ulimit -c 0
+            set +e
+            /work/gem5/build/VEGA_X86/gem5.opt --outdir=smoke-out /work/gem5/configs/example/apu_se.py -n 3 --dgpu --gfx-version=gfx900 -c /work/23_gpu_validation/smoke 2>&1 | tee smoke.log
+            smoke_rc=$?
+            echo "SMOKE_EXIT=$smoke_rc"
+            set -e
             /work/gem5/build/VEGA_X86/gem5.opt --outdir=m5out /work/gem5/configs/example/apu_se.py -n 3 --dgpu --gfx-version=gfx900 -c /work/23_gpu_validation/host -o /work/23_gpu_validation/kernel.hsaco 2>&1 | tee simulation.log
             for n in 1 64 65 257 1024; do grep -Fxq "PASS GPU vector_add n=$n" simulation.log; done
           '
@@ -102,4 +110,5 @@ jobs:
           path: |
             23_gpu_validation/gem5-help.txt
             23_gpu_validation/simulation.log
+            23_gpu_validation/smoke.log
             23_gpu_validation/m5out/
