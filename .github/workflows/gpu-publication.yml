@@ -1,0 +1,62 @@
+name: Build GPU publication package
+on:
+  push:
+    branches: [gpu-validation]
+    paths: ['.github/workflows/gpu-publication.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gpu-validation
+          fetch-depth: 0
+      - name: Install PDF tooling
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y pandoc texlive-xetex poppler-utils
+      - name: Verify evidence and assemble separate publication files
+        run: |
+          set -euo pipefail
+          git fetch origin gpu-evidence
+          mkdir -p staging/evidence staging/source distribution/gpu
+          git archive origin/gpu-evidence evidence/gpu/run-48351371610 | tar -x -C staging
+          cd staging/evidence/gpu/run-48351371610
+          sha256sum -c STORED_SHA256SUMS
+          cat gpu-simulation-logs.zip.part-* > gpu-simulation-logs.zip
+          sha256sum -c ARCHIVE_SHA256SUMS
+          rm gpu-simulation-logs.zip.part-* STORED_SHA256SUMS
+          cd "$GITHUB_WORKSPACE"
+          git archive e2e599a522259958ac1b6285758601818ec24abb 23_gpu_validation .github/workflows/gpu-validation.yml LICENSE | tar -x -C staging/source
+          cp 23_gpu_validation/PAPER.md distribution/gpu/
+          sed '1d; 3d' 23_gpu_validation/PAPER.md > /tmp/gpu-paper.md
+          pandoc /tmp/gpu-paper.md --pdf-engine=xelatex -V geometry:margin=23mm -V fontsize=11pt -V colorlinks=true -V documentclass=article -M 'title=UEEC: Experimental Demonstration of Heterogeneous CPU–GPU Program Integration' -M 'author=George Modebadze' -M 'date=9 December 2026' -o distribution/gpu/UEEC-GPU-paper.pdf
+          pdfinfo distribution/gpu/UEEC-GPU-paper.pdf
+          pdftotext distribution/gpu/UEEC-GPU-paper.pdf /tmp/paper.txt
+          grep -q '152,388' /tmp/paper.txt
+          printf '%s\n' 'UEEC GPU experimental dataset' 'Validated source: e2e599a522259958ac1b6285758601818ec24abb' 'Original run: 48351371610' 'Source and exact original ZIP artifacts included.' 'Physical GPU tests and native UEEC loading are outside the validated profile.' > staging/README.txt
+          cd staging
+          zip -q -r -0 ../distribution/gpu/UEEC-GPU-dataset.zip .
+          cd ..
+          unzip -tq distribution/gpu/UEEC-GPU-dataset.zip
+          cd distribution/gpu
+          sha256sum UEEC-GPU-paper.pdf UEEC-GPU-dataset.zip > SHA256SUMS
+          split -b 25000000 -d -a 2 UEEC-GPU-dataset.zip UEEC-GPU-dataset.zip.part-
+          cat UEEC-GPU-dataset.zip.part-* | cmp - UEEC-GPU-dataset.zip
+          rm UEEC-GPU-dataset.zip
+      - name: Upload publication files
+        uses: actions/upload-artifact@v4
+        with:
+          name: UEEC-GPU-publication
+          path: distribution/gpu/
+      - name: Preserve publication package
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c gpu-publication
+          git add -f distribution/gpu
+          git commit -m 'Preserve GPU preprint PDF and independently packaged dataset'
+          git push origin HEAD:refs/heads/gpu-publication
