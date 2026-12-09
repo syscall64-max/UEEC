@@ -13,7 +13,7 @@ Validated source: `e64588459b231c1da05ec785e052b188c91b6326`.
 | XOR | PASS | PASS | PASS | PASS | PASS |
 | NOT | PASS | PASS | PASS | PASS | PASS |
 
-The source-defined functional vector counts per reference or decoded simulation are 4/284/308/356/452 for each binary operation and 2/284/308/356/452 for NOT. These are test executions, not necessarily distinct input vectors. This yields 5,614 vectors per simulation mode, 11,228 checks across both modes, plus 32 multi-target decoded checks (11,260 total expected from source and successful job statuses). Individual final-run logs for all 20 logic jobs have not yet been independently reconciled with these counts.
+The source-defined functional vector counts per reference or decoded simulation are 4/284/308/356/452 for each binary operation and 2/284/308/356/452 for NOT. These are test executions, not necessarily distinct input vectors. All 20 individual job logs from run 16 were inspected and reconciled with the source-defined counts: 5,614 reference checks and 5,614 decoded checks, plus 32 multi-target decoded checks, for 11,260 successful functional checks. All 20 single-node configurations reported a 135,100-byte bitstream and a 135,210-byte container (110-byte overhead).
 
 ## Multi-target evidence
 
