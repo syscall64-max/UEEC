@@ -100,8 +100,10 @@ jobs:
             smoke_rc=$?
             echo "SMOKE_EXIT=$smoke_rc"
             set -e
+            test "$smoke_rc" -eq 0
+            grep -Fxq "PASS static GPU smoke" smoke.log
             /work/gem5/build/VEGA_X86/gem5.opt --outdir=m5out /work/gem5/configs/example/apu_se.py -n 3 --dgpu --gfx-version=gfx900 -c /work/23_gpu_validation/host -o /work/23_gpu_validation/kernel.hsaco 2>&1 | tee simulation.log
-            for n in 1 64 65 257 1024; do grep -Fxq "PASS GPU vector_add n=$n" simulation.log; done
+            for op in add sub mul and or xor; do for n in 1 64 65 257 1024; do grep -Fxq "PASS GPU vector_$op n=$n" simulation.log; done; done
           '
       - name: Package and verify heterogeneous UEEC containers
         working-directory: 23_gpu_validation
@@ -113,7 +115,7 @@ jobs:
             ulimit -c 0
             for d in ueec-little-forward ueec-little-reverse ueec-big-forward ueec-big-reverse; do
               /work/gem5/build/VEGA_X86/gem5.opt --outdir="$d/m5out" /work/gem5/configs/example/apu_se.py -n 3 --dgpu --gfx-version=gfx900 -c "/work/23_gpu_validation/$d/host" -o "/work/23_gpu_validation/$d/kernel.hsaco" 2>&1 | tee "$d/simulation.log"
-              for n in 1 64 65 257 1024; do grep -Fxq "PASS GPU vector_add n=$n" "$d/simulation.log"; done
+              for op in add sub mul and or xor; do for n in 1 64 65 257 1024; do grep -Fxq "PASS GPU vector_$op n=$n" "$d/simulation.log"; done; done
               echo "PASS extracted UEEC $d"
             done
           '
@@ -126,7 +128,7 @@ jobs:
             23_gpu_validation/simulation.log
             23_gpu_validation/smoke.log
             23_gpu_validation/m5out/
-            23_gpu_validation/ueec-*/vector_add.ueec
+            23_gpu_validation/ueec-*/vector_suite.ueec
             23_gpu_validation/ueec-*/host
             23_gpu_validation/ueec-*/kernel.hsaco
             23_gpu_validation/ueec-*/simulation.log
