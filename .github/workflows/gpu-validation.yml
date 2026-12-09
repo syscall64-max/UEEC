@@ -1,0 +1,39 @@
+name: GPU validation bootstrap
+on:
+  push:
+    branches: [gpu-validation]
+    paths: ['23_gpu_validation/**', '.github/workflows/gpu-validation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull gem5 ROCm environment
+        run: |
+          docker pull ghcr.io/gem5/gcn-gpu:v24-0
+          docker image inspect ghcr.io/gem5/gcn-gpu:v24-0 --format '{{json .RepoDigests}}'
+      - name: Build independent host and device code
+        working-directory: 23_gpu_validation
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work ghcr.io/gem5/gcn-gpu:v24-0 bash -ec '
+            command -v hipcc
+            hipcc --version
+            cp kernel.hip kernel.cpp
+            hipcc --genco --offload-arch=gfx900 kernel.cpp -o kernel.hsaco
+            hipcc --offload-arch=gfx900 host.cpp -o host
+            readelf -h host
+            readelf -h kernel.hsaco
+            sha256sum host kernel.hsaco
+            command -v gem5-vega-se || true
+            find / -name apu_se.py -o -name gem5-vega-se 2>/dev/null || true
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gpu-bootstrap-binaries
+          path: |
+            23_gpu_validation/host
+            23_gpu_validation/kernel.hsaco
