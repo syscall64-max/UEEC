@@ -71,3 +71,26 @@ jobs:
             22_fpga_validation/*.bin
             22_fpga_validation/*.v
             22_fpga_validation/*.json
+  ice40-and-widths:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [8, 16, 32, 64]
+    defaults:
+      run:
+        working-directory: 22_fpga_validation
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FPGA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y yosys nextpnr-ice40 fpga-icestorm iverilog
+      - name: Validate multi-bit AND
+        run: python3 test_widths.py ${{ matrix.width }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: and-${{ matrix.width }}
+          path: 22_fpga_validation/and${{ matrix.width }}
