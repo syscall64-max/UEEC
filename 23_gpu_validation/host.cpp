@@ -4,8 +4,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
-#define HIP(call) do { hipError_t e=(call); if(e!=hipSuccess) { std::fprintf(stderr,"%s: %s\n",#call,hipGetErrorString(e)); return 1; } } while(0)
+#define HIP(call) do { std::fprintf(stderr,"BEFORE %s\n",#call); hipError_t e=(call); std::fprintf(stderr,"AFTER %s: %d\n",#call,int(e)); if(e!=hipSuccess) { std::fprintf(stderr,"%s: %s\n",#call,hipGetErrorString(e)); return 1; } } while(0)
 int main(int argc,char **argv) {
+    setvbuf(stdout,nullptr,_IONBF,0);
+    setvbuf(stderr,nullptr,_IONBF,0);
     if(argc!=2) { std::fprintf(stderr,"usage: host kernel.hsaco\n"); return 2; }
     int count=0;
     HIP(hipGetDeviceCount(&count));
