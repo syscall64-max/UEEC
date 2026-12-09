@@ -46,7 +46,7 @@ jobs:
             hipcc --amdgpu-target=gfx900 host.cpp -o host
             readelf -h host
             readelf -h kernel.hsaco
-            readelf -h kernel.hsaco | grep -E 'AMDGPU|AMD GPU|AMD.*GPU'
+            readelf -h kernel.hsaco | grep -E "AMDGPU|AMD GPU|AMD.*GPU"
             readelf -n kernel.hsaco
             /opt/rocm/llvm/bin/llvm-objdump -d kernel.hsaco | head -n 100
             sha256sum host kernel.hsaco
