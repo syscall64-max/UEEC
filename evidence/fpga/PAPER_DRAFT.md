@@ -2,11 +2,13 @@
 
 George Modebadze
 
-Research manuscript draft — 9 December 2026
+Research Preprint — 9 December 2026
+
+DOI: https://doi.org/10.5281/zenodo.25010428
 
 ## Abstract
 
-This study investigates whether the Unified Executable File Format (UEEC) can encapsulate FPGA configuration bitstreams without altering their contents and select a configuration for a specified target profile. An experimental implementation was evaluated using Lattice iCE40 HX8K-CT256 and HX1K-TQ144 targets. Twenty single-node configurations implement AND, OR, XOR and NOT at widths of 1, 8, 16, 32 and 64 bits. A separate multi-node experiment combines bitstreams for the two target devices and varies container byte order and node ordering. The validation pipeline synthesizes and routes HDL, constructs bitstreams, packages and extracts them through UEEC, reconstructs Verilog from the extracted bitstreams and simulates the reconstructed logic. All 21 CI jobs succeeded, comprising 11,260 functional checks, including 5,614 reference checks and 5,646 reconstructed-logic checks. Each single-node container adds 110 bytes to a 135,100-byte bitstream. The results demonstrate byte-preserving encapsulation and functional equivalence for the tested configurations and supplied target profiles. The experiment does not establish physical FPGA programming, timing closure or general FPGA compatibility.
+This study investigates whether the Unified Executable & Ecosystem Container (UEEC) can encapsulate FPGA configuration bitstreams without altering their contents and select a configuration for a specified target profile. An experimental implementation was evaluated using Lattice iCE40 HX8K-CT256 and HX1K-TQ144 targets. Twenty single-node configurations implement AND, OR, XOR and NOT at widths of 1, 8, 16, 32 and 64 bits. A separate multi-node experiment combines bitstreams for the two target devices and varies container byte order and node ordering. The validation pipeline synthesizes and routes HDL, constructs bitstreams, packages and extracts them through UEEC, reconstructs Verilog from the extracted bitstreams and simulates the reconstructed logic. All 21 CI jobs succeeded, comprising 11,260 functional checks, including 5,614 reference checks and 5,646 reconstructed-logic checks. Each single-node container adds 110 bytes to a 135,100-byte bitstream. The results demonstrate byte-preserving encapsulation and functional equivalence for the tested configurations and supplied target profiles. The experiment does not establish physical FPGA programming, timing closure or general FPGA compatibility.
 
 Keywords: executable file format; UEEC; FPGA; configuration bitstream; heterogeneous targets; reproducibility.
 
@@ -61,7 +63,7 @@ The evaluated UEEC profiles encapsulate and recover actual iCE40 bitstreams with
 
 Validated source commit: e64588459b231c1da05ec785e052b188c91b6326. FPGA validation: https://github.com/syscall64-max/UEEC/actions/runs/48237920950. Main integration commit: 258789412afeb2255702ce182c175b5922ca6ad0. The 21 original artifact ZIPs and full workflow logs are archived in the fpga-evidence branch, with SHA-256 checksums: https://github.com/syscall64-max/UEEC/tree/fpga-evidence/evidence/fpga. Archival verification: https://github.com/syscall64-max/UEEC/actions/runs/48239465553.
 
-## References and software resources (draft)
+## References and software resources
 
 1. UEEC draft specification and implementation, https://github.com/syscall64-max/UEEC (validated commit above).
 2. Yosys, https://github.com/YosysHQ/yosys.
@@ -69,4 +71,4 @@ Validated source commit: e64588459b231c1da05ec785e052b188c91b6326. FPGA validati
 4. Project IceStorm, https://github.com/YosysHQ/icestorm.
 5. Icarus Verilog, https://github.com/steveicarus/iverilog.
 
-Publication status: manuscript draft; formal bibliography and author approval remain to be finalized. No DOI has been assigned to this FPGA study.
+Publication status: research preprint, version 1.0; not peer reviewed.
