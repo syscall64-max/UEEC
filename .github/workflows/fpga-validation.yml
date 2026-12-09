@@ -38,6 +38,22 @@ jobs:
           cmp logic_and.bin roundtrip.bin
           icebox_vlog -n logic_and decoded.asc > decoded.v
           cat decoded.v
+      - name: Test decoded FPGA logic
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          src = Path('decoded.v').read_text()
+          header = re.search(r'module\s+logic_and\s*\((.*?)\);', src, re.S).group(1)
+          inputs = re.findall(r'\binput\s+(\w+)', header)
+          outputs = re.findall(r'\boutput\s+(\w+)', header)
+          assert len(inputs) == 2 and len(outputs) == 1, header
+          # AND is symmetric, so the two input pins may be assigned either way.
+          tb = Path('tb.v').read_text().replace('.a(a), .b(b), .y(y)', f'.{inputs[0]}(a), .{inputs[1]}(b), .{outputs[0]}(y)')
+          Path('decoded_tb.v').write_text(tb)
+          PY
+          iverilog -g2012 -s tb -o decoded.vvp decoded.v decoded_tb.v
+          vvp decoded.vvp
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@v4
