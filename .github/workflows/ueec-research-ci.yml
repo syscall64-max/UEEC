@@ -1,6 +1,7 @@
 name: UEEC research CI
 on:
   push:
+    branches-ignore: [compiler-research]
   pull_request:
   workflow_dispatch:
 permissions:

@@ -1,0 +1,59 @@
+name: GCC Research Stage 01 (local only)
+on:
+  push:
+    branches: [compiler-research]
+permissions: {}
+jobs:
+  environment:
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 10
+    steps:
+      - name: Confirm runner and compiler pipeline
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = UEEC
+          test "$(uname -m)" = x86_64
+          uname -srmo
+          nproc
+          free -h
+          for tool in gcc g++ as ld objdump readelf; do
+            command -v "$tool"
+            "$tool" --version | sed -n '1p'
+          done
+          gcc -v
+          for tool in cc1 cc1plus; do
+            p="$(gcc -print-prog-name="$tool")"
+            test -x "$p"
+            printf '%s: %s\n' "$tool" "$p"
+          done
+          d="$(mktemp -d)"
+          trap 'rm -rf -- "$d"' EXIT
+          cd "$d"
+          cat > sample.c <<'EOF'
+          #include <stdio.h>
+          static int add(int a, int b) { return a + b; }
+          int main(void) { printf("%d\n", add(19, 23)); return 0; }
+          EOF
+          gcc -E sample.c -o sample.i
+          gcc -O0 -S -fdump-tree-original -fdump-tree-gimple -fdump-rtl-expand sample.i -o sample.s
+          gcc -c sample.s -o sample.o
+          gcc sample.o -o sample
+          test "$(./sample)" = 42
+          g++ -x c++ -Wall -Wextra -Werror sample.c -o sample_cpp
+          test "$(./sample_cpp)" = 42
+          gcc -O2 -S sample.c -o optimized.s
+          for suffix in original gimple expand; do
+            f="$(find . -maxdepth 1 -name "*.$suffix" -print -quit)"
+            test -n "$f" && test -s "$f"
+            printf '\n--- %s ---\n' "$suffix"
+            sed -n '1,100p' "$f"
+          done
+          test -s sample.i
+          test -s sample.s
+          test -s sample.o
+          readelf -h sample.o
+          objdump -dr sample.o
+          printf '\n--- O2 assembly ---\n'
+          cat optimized.s
+          echo 'STAGE 01 PASS'
