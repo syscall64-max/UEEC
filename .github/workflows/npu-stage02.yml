@@ -1,0 +1,100 @@
+name: NPU Stage 02 - boot and driver (local only)
+on:
+  push:
+    branches: [npu-stage01]
+    paths:
+      - '.github/workflows/npu-stage02.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ueec-local-npu
+  cancel-in-progress: false
+jobs:
+  local:
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 15
+    env:
+      NVDLA_IMAGE: nvdla/vp@sha256:3c6e810dcc0ebf3321c01c47828a8bbf51cf12c515618d9176130f8f93d5d874
+    steps:
+      - name: Verify dedicated runner and pinned local image
+        shell: bash
+        run: |
+          set -eu
+          test "$RUNNER_NAME" = UEEC
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          docker image inspect "$NVDLA_IMAGE" --format '{{.Id}} {{.Architecture}}'
+      - name: Boot ARM64 guest and initialize NVDLA driver
+        shell: bash
+        run: |
+          set -eu
+          python3 -u - <<'PY'
+          import os, pty, re, select, signal, subprocess, sys, time
+          image = os.environ["NVDLA_IMAGE"]
+          name = "ueec-npu-boot-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
+          cmd = ["docker", "run", "--rm", "--pull", "never", "--name", name,
+                 "-it", "--network", "none", "--cap-drop", "ALL",
+                 "--security-opt", "no-new-privileges", "--memory", "4g",
+                 "--cpus", "2", "--pids-limit", "256",
+                 "--entrypoint", "/bin/sh", image, "-c",
+                 "cd /usr/local/nvdla && cat aarch64_nvdla.lua && "
+                 "export SC_SIGNAL_WRITE_CHECK=DISABLE && "
+                 "exec aarch64_toplevel -c aarch64_nvdla.lua"]
+          pid, fd = pty.fork()
+          if pid == 0:
+              os.execvp(cmd[0], cmd)
+          buf = b""
+          def expect(pattern, seconds):
+              global buf
+              deadline = time.monotonic() + seconds
+              while time.monotonic() < deadline:
+                  match = re.search(pattern, buf, re.M)
+                  if match:
+                      buf = buf[match.end():]
+                      return match.group()
+                  if not select.select([fd], [], [], 1)[0]:
+                      continue
+                  try:
+                      data = os.read(fd, 65536)
+                  except OSError as exc:
+                      raise RuntimeError("Simulator exited before expected marker") from exc
+                  if not data:
+                      raise RuntimeError("Simulator closed terminal")
+                  sys.stdout.buffer.write(data)
+                  sys.stdout.buffer.flush()
+                  buf = (buf + data)[-262144:]
+              raise TimeoutError("Missing marker: " + repr(pattern))
+          def send(line):
+              os.write(fd, line.encode() + b"\r")
+          def guest(command, marker, seconds=60):
+              # printf constructs the marker only on successful execution;
+              # the terminal echo cannot itself satisfy the anchored regex.
+              send(command + " && printf '\\n%s%s\\n' 'UEEC_NPU_' '" + marker + "'")
+              expect(rb"(?:^|\n)UEEC_NPU_" + marker.encode() + rb"\r?\n", seconds)
+          try:
+              expect(rb"login:\s*$", 240)
+              send("root")
+              expect(rb"[Pp]assword:\s*$", 30)
+              send("nvdla")
+              expect(rb"(?:^|\n)[^\r\n]*#\s*$", 30)
+              guest("test \"$(uname -m)\" = aarch64 && uname -a", "GUEST_BOOT")
+              guest("mount -t 9p -o trans=virtio r /mnt && test -s /mnt/opendla_1.ko", "MOUNT")
+              guest("cd /mnt && insmod drm.ko && insmod opendla_1.ko", "MODULES", 90)
+              guest("lsmod && ls -l /dev/dri && dmesg | grep -i 'Initialized nvdla' && "
+                    "(test -c /dev/dri/renderD128 || test -c /dev/dri/card0)", "DRIVER_BOUND")
+              print("PASS: ARM64 guest boot and NVDLA nv_full driver initialization")
+              print("NOTE: No inference or UEEC loadable execution tested yet")
+          finally:
+              try:
+                  os.write(fd, b"\x01x")
+              except OSError:
+                  pass
+              subprocess.run(["docker", "rm", "-f", name], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, timeout=30, check=False)
+              try:
+                  os.kill(pid, signal.SIGTERM)
+              except ProcessLookupError:
+                  pass
+              os.close(fd)
+              os.waitpid(pid, 0)
+          PY
