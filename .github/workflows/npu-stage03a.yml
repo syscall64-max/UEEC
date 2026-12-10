@@ -1,0 +1,130 @@
+name: NPU Stage 03A - upstream inference reference (local only)
+on:
+  push:
+    branches: [npu-stage01]
+    paths:
+      - '.github/workflows/npu-stage03a.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ueec-local-npu
+  cancel-in-progress: false
+jobs:
+  local:
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 25
+    env:
+      NVDLA_IMAGE: nvdla/vp@sha256:3c6e810dcc0ebf3321c01c47828a8bbf51cf12c515618d9176130f8f93d5d874
+    steps:
+      - name: Verify dedicated runner and pinned local image
+        shell: bash
+        run: |
+          set -eu
+          test "$RUNNER_NAME" = UEEC
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          docker image inspect "$NVDLA_IMAGE" --format '{{.Id}} {{.Architecture}}'
+      - name: Download pinned upstream test loadables and golden results
+        shell: bash
+        run: |
+          set -eu
+          dir=$(mktemp -d "$RUNNER_TEMP/ueec-npu-XXXXXX")
+          echo "NPU_FIXTURES=$dir" >> "$GITHUB_ENV"
+          base=https://raw.githubusercontent.com/nvdla/sw/79538ba1b52b040a4a4645f630e457fa01839e90/regression
+          curl -fLsS --retry 2 --max-time 90 "$base/flatbufs/kmd/SDP/SDP_X1_L0_0_fbuf" -o "$dir/sdp.nvdla"
+          curl -fLsS --retry 2 --max-time 90 "$base/golden/SDP_X1_L0_0_b9bf63/dla/o_000000.dimg" -o "$dir/sdp.golden"
+          curl -fLsS --retry 2 --max-time 90 "$base/flatbufs/kmd/NN/NN_L0_0_fbuf" -o "$dir/mnist.nvdla"
+          curl -fLsS --retry 2 --max-time 90 "$base/golden/NN_L0_0_9521de/dla/o_000000.dimg" -o "$dir/mnist.golden"
+          cd "$dir"
+          test "$(wc -c < sdp.nvdla)" -eq 10556
+          test "$(wc -c < mnist.nvdla)" -eq 878528
+          printf '%s\n' 'af1e15b9d5615c8d938ba2e35425131e  sdp.golden' '461f65114fb0c2db90fa03d9b929aeac  mnist.golden' | md5sum -c -
+          sha256sum *
+      - name: Boot guest and execute NVDLA reference workloads
+        shell: bash
+        run: |
+          set -eu
+          python3 -u - <<'PY'
+          import os, pty, re, select, signal, subprocess, sys, time
+          image = os.environ["NVDLA_IMAGE"]
+          name = "ueec-npu-inference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
+          cmd = ["docker", "run", "--rm", "--pull", "never", "--name", name,
+                 "-it", "--network", "none", "--cap-drop", "ALL",
+                 "--security-opt", "no-new-privileges", "--memory", "4g",
+                 "--cpus", "2", "--pids-limit", "256",
+                 "--mount", "type=bind,source=" + os.environ["NPU_FIXTURES"] + ",target=/fixtures,readonly",
+                 "--entrypoint", "/bin/sh", image, "-c",
+                 "cd /usr/local/nvdla && mkdir -p ueec-fixtures && cp /fixtures/* ueec-fixtures/ && cat aarch64_nvdla.lua && "
+                 "export SC_SIGNAL_WRITE_CHECK=DISABLE && "
+                 "exec aarch64_toplevel -c aarch64_nvdla.lua"]
+          pid, fd = pty.fork()
+          if pid == 0:
+              os.execvp(cmd[0], cmd)
+          buf = b""
+          def expect(pattern, seconds):
+              global buf
+              deadline = time.monotonic() + seconds
+              while time.monotonic() < deadline:
+                  match = re.search(pattern, buf, re.M)
+                  if match:
+                      buf = buf[match.end():]
+                      return match.group()
+                  if not select.select([fd], [], [], 1)[0]:
+                      continue
+                  try:
+                      data = os.read(fd, 65536)
+                  except OSError as exc:
+                      raise RuntimeError("Simulator exited before expected marker") from exc
+                  if not data:
+                      raise RuntimeError("Simulator closed terminal")
+                  sys.stdout.buffer.write(data)
+                  sys.stdout.buffer.flush()
+                  buf = (buf + data)[-262144:]
+              raise TimeoutError("Missing marker: " + repr(pattern) + "; terminal tail: " + repr(buf[-1600:]))
+          def send(line):
+              os.write(fd, line.encode() + b"\r")
+          def guest(command, marker, seconds=60):
+              # printf constructs the marker only on successful execution;
+              # the terminal echo cannot itself satisfy the anchored regex.
+              send(command + " && printf '\\n%s%s\\n' 'UEEC_NPU_' '" + marker + "'")
+              expect(rb"(?:^|\n)UEEC_NPU_" + marker.encode() + rb"\r*\n", seconds)
+          try:
+              expect(rb"login:\s*$", 240)
+              send("root")
+              expect(rb"[Pp]assword:\s*$", 30)
+              send("nvdla")
+              expect(rb"(?:^|\n)[^\r\n]*#\s*$", 30)
+              guest("test \"$(uname -m)\" = aarch64 && uname -a", "GUEST_BOOT")
+              guest("mount -t 9p -o trans=virtio r /mnt && test -s /mnt/opendla_1.ko", "MOUNT")
+              guest("cd /mnt && insmod drm.ko && insmod opendla_1.ko", "MODULES", 90)
+              guest("lsmod && ls -l /dev/dri && dmesg | grep -i 'Initialized nvdla' && "
+                    "(test -c /dev/dri/renderD128 || test -c /dev/dri/card0)", "DRIVER_BOUND")
+              guest("cd /mnt/ueec-fixtures && export LD_LIBRARY_PATH=/mnt && test -x /mnt/nvdla_runtime", "RUNTIME_READY")
+              for case in ("sdp", "mnist"):
+                  guest("rm -f output.dimg && /mnt/nvdla_runtime --loadable " + case +
+                        ".nvdla && test -s output.dimg && wc -c output.dimg && md5sum output.dimg && "
+                        "cmp output.dimg " + case + ".golden", case.upper() + "_GOLDEN_MATCH", 420)
+                  print("PASS: " + case + " matches pinned upstream golden output")
+              print("PASS: 2 independent NVDLA reference workloads")
+              print("NOTE: Upstream precompiled loadables, no new compilation or UEEC packaging yet")
+          finally:
+              try:
+                  os.write(fd, b"\x01x")
+              except OSError:
+                  pass
+              subprocess.run(["docker", "rm", "-f", name], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, timeout=30, check=False)
+              try:
+                  os.kill(pid, signal.SIGTERM)
+              except ProcessLookupError:
+                  pass
+              os.close(fd)
+              os.waitpid(pid, 0)
+          PY
+      - name: Remove temporary fixture directory
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "$NPU_FIXTURES" && "$NPU_FIXTURES" == "$RUNNER_TEMP"/ueec-npu-* ]]; then
+            rm -rf -- "$NPU_FIXTURES"
+          fi
