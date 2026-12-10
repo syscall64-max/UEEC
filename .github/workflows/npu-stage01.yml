@@ -1,0 +1,46 @@
+name: NPU Stage 01 - NVDLA environment (local only)
+on:
+  push:
+    branches: [npu-stage01]
+    paths:
+      - '.github/workflows/npu-stage01.yml'
+      - '25_npu/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ueec-local-npu
+  cancel-in-progress: false
+jobs:
+  local:
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 25
+    steps:
+      - name: Verify dedicated runner
+        shell: bash
+        run: |
+          set -eu
+          test "$RUNNER_NAME" = UEEC
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          uname -m
+          command -v docker
+          docker version --format '{{.Server.Version}}'
+      - name: Retrieve official NVDLA virtual platform
+        shell: bash
+        run: |
+          set -eu
+          timeout 900 docker pull --platform linux/amd64 nvdla/vp
+          docker image inspect nvdla/vp --format '{{.Id}} {{json .RepoDigests}} {{.Architecture}}'
+      - name: Inspect simulator and software assets in isolated container
+        shell: bash
+        run: |
+          set -eu
+          timeout 120 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --memory 4g --cpus 2 --pids-limit 256 --entrypoint /bin/sh nvdla/vp -c '
+            set -eu
+            command -v aarch64_toplevel
+            cd /usr/local/nvdla
+            test -s aarch64_nvdla.lua
+            ls -lah
+            find /usr/local/nvdla -maxdepth 4 -type f \( -name "*Image*" -o -name "*.nvdla" -o -name "*.lua" -o -name "nvdla_runtime" -o -name "nvdla_compiler" -o -name "*.caffemodel" \) -print
+            echo "PASS: NVDLA virtual platform executable and configuration located"
+          '
