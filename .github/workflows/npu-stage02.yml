@@ -63,14 +63,14 @@ jobs:
                   sys.stdout.buffer.write(data)
                   sys.stdout.buffer.flush()
                   buf = (buf + data)[-262144:]
-              raise TimeoutError("Missing marker: " + repr(pattern))
+              raise TimeoutError("Missing marker: " + repr(pattern) + "; terminal tail: " + repr(buf[-1600:]))
           def send(line):
               os.write(fd, line.encode() + b"\r")
           def guest(command, marker, seconds=60):
               # printf constructs the marker only on successful execution;
               # the terminal echo cannot itself satisfy the anchored regex.
               send(command + " && printf '\\n%s%s\\n' 'UEEC_NPU_' '" + marker + "'")
-              expect(rb"(?:^|\n)UEEC_NPU_" + marker.encode() + rb"\r?\n", seconds)
+              expect(rb"(?:^|\n)UEEC_NPU_" + marker.encode() + rb"\r*\n", seconds)
           try:
               expect(rb"login:\s*$", 240)
               send("root")
