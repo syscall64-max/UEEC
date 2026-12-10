@@ -1,3 +1,0 @@
-powerpc64: 21 TLS selection/reconstruction/execution checks PASS; CODE executed=altivec,scalar; profile=QEMU; transport=native-TLS
-TLS global: 25 source-format, identity, protocol and hostile-response checks PASS
-UEEC network ISA selection PASS (no skipped targets)

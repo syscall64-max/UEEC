@@ -1,0 +1,13 @@
+target,execution,exit_positive,write_positive,exit_negative,write_negative,total,status
+x86-64,native,324,1944,4,5,2277,PASS
+x86,QEMU user mode,324,1944,4,5,2277,PASS
+arm32,QEMU user mode,324,1944,4,5,2277,PASS
+aarch64,QEMU user mode,324,1944,4,5,2277,PASS
+riscv32,QEMU user mode,324,1944,4,5,2277,PASS
+riscv64,QEMU user mode,324,1944,4,5,2277,PASS
+powerpc32,QEMU user mode,324,1944,4,5,2277,PASS
+powerpc64,QEMU user mode,324,1944,4,5,2277,PASS
+sparc32,QEMU user mode,324,1944,4,5,2277,PASS
+sparc64,QEMU user mode,324,1944,4,5,2277,PASS
+loongarch64,QEMU user mode,324,1944,4,5,2277,PASS
+s390x,QEMU user mode,324,1944,4,5,2277,PASS

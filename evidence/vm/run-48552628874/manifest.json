@@ -1,0 +1,31 @@
+{
+  "source_commit": "ee404a4763ee453db20c205d04733cb7179223c7",
+  "run_id": 48552628874,
+  "job_id": 149173369816,
+  "runner": "UEEC",
+  "source_git_blob_sha1": {
+    "24_vcpu/vcpu.c": "be377d5504aeb0aae01dee22d888dc5fa7783731",
+    "24_vcpu/generate.py": "55c8c025ea38e627f9d9ea2d9de40fed952f6bc7",
+    "24_vcpu/test.py": "d8f34153c7fa9536b47ec8f2ce2916a07878129c",
+    "24_vcpu/Makefile": "a95e95ccf7bd0c31a5758e0aaf1cdcbe230d82e4",
+    "24_vcpu/README.md": "011a8f156c8e976f48204d62b60c3c7b7a6f4539",
+    "დოკუმენტები/ueec.h": "0c50e0c47ff397511616fba0fe34699c26be799d",
+    ".github/workflows/vcpu-stage01.yml": "8bd4b8c5c4fd4d23c253e6f152e3c81c0ace6b68",
+    "FORMAT_SPECIFICATION.md": "5aebca1cc08e8f73614d2708dfa038b4af63d59e"
+  },
+  "log_provenance": "Text as returned by GitHub job-log connector; not the original compressed Actions log archive.",
+  "counts": {
+    "exit_positive": 3888,
+    "write_positive": 23328,
+    "negative": 108,
+    "total": 27324
+  },
+  "limitations": [
+    "single node",
+    "single relocation",
+    "two selected guest DATA bases",
+    "relocation format coupled to section-header format",
+    "ABS16 and metadata identifier provisional",
+    "11 emulated targets"
+  ]
+}

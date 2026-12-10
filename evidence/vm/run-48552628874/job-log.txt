@@ -1,0 +1,502 @@
+﻿2026-12-10T13:06:34.7580490Z Current runner version: '2.338.2'
+2026-12-10T13:06:34.7586353Z Runner name: 'UEEC'
+2026-12-10T13:06:34.7586896Z Runner group name: 'Default'
+2026-12-10T13:06:34.7587603Z Machine name: 'linux'
+2026-12-10T13:06:34.7590313Z ##[group]GITHUB_TOKEN Permissions
+2026-12-10T13:06:34.7592309Z Contents: read
+2026-12-10T13:06:34.7592753Z Metadata: read
+2026-12-10T13:06:34.7593166Z ##[endgroup]
+2026-12-10T13:06:34.7595106Z Secret source: Actions
+2026-12-10T13:06:34.7595816Z Cache mode: write
+2026-12-10T13:06:34.7596369Z Prepare workflow directory
+2026-12-10T13:06:34.8030923Z Prepare all required actions
+2026-12-10T13:06:34.8077788Z Getting action download info
+2026-12-10T13:06:35.4926642Z Download action repository 'actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683' (SHA:11bd71901bbe5b1630ceea73d27597364c9af683)
+2026-12-10T13:06:36.4646605Z Complete job name: local
+2026-12-10T13:06:36.5690945Z ##[group]Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+2026-12-10T13:06:36.5692161Z with:
+2026-12-10T13:06:36.5692774Z   persist-credentials: false
+2026-12-10T13:06:36.5693408Z   repository: syscall64-max/UEEC
+2026-12-10T13:06:36.5697624Z   token: ***
+2026-12-10T13:06:36.5698158Z   ssh-strict: true
+2026-12-10T13:06:36.5698704Z   ssh-user: git
+2026-12-10T13:06:36.5699223Z   clean: true
+2026-12-10T13:06:36.5699782Z   sparse-checkout-cone-mode: true
+2026-12-10T13:06:36.5700414Z   fetch-depth: 1
+2026-12-10T13:06:36.5701008Z   fetch-tags: false
+2026-12-10T13:06:36.5701550Z   show-progress: true
+2026-12-10T13:06:36.5702091Z   lfs: false
+2026-12-10T13:06:36.5702608Z   submodules: false
+2026-12-10T13:06:36.5703167Z   set-safe-directory: true
+2026-12-10T13:06:36.5704055Z ##[endgroup]
+2026-12-10T13:06:36.6658761Z Syncing repository: syscall64-max/UEEC
+2026-12-10T13:06:36.6660939Z ##[group]Getting Git version info
+2026-12-10T13:06:36.6662148Z Working directory is '/home/ubuntu/actions-runner/actions-runner/UEEC/UEEC/UEEC'
+2026-12-10T13:06:36.6663497Z [command]/usr/bin/git version
+2026-12-10T13:06:36.6664122Z git version 2.53.0
+2026-12-10T13:06:36.6666240Z ##[endgroup]
+2026-12-10T13:06:36.6671190Z Copying '/home/ubuntu/.gitconfig' to '/home/ubuntu/actions-runner/actions-runner/UEEC/_temp/d0b7c5fd-390a-4b12-a7b1-f30a08b5a68d/.gitconfig'
+2026-12-10T13:06:36.6673549Z Temporarily overriding HOME='/home/ubuntu/actions-runner/actions-runner/UEEC/_temp/d0b7c5fd-390a-4b12-a7b1-f30a08b5a68d' before making global git config changes
+2026-12-10T13:06:36.6675243Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T13:06:36.6676658Z [command]/usr/bin/git config --global --add safe.directory /home/ubuntu/actions-runner/actions-runner/UEEC/UEEC/UEEC
+2026-12-10T13:06:36.6701353Z [command]/usr/bin/git config --local --get remote.origin.url
+2026-12-10T13:06:36.6719051Z https://github.com/syscall64-max/UEEC
+2026-12-10T13:06:36.6729366Z ##[group]Removing previously created refs, to avoid conflicts
+2026-12-10T13:06:36.6731805Z [command]/usr/bin/git rev-parse --symbolic-full-name --verify --quiet HEAD
+2026-12-10T13:06:36.6748702Z refs/heads/vcpu-stage01
+2026-12-10T13:06:36.6754906Z [command]/usr/bin/git checkout --detach
+2026-12-10T13:06:36.6817305Z HEAD is now at 01f7f8b Demonstrate UEEC virtual machine WRITE and preserve EXIT; local runner only
+2026-12-10T13:06:36.6847823Z [command]/usr/bin/git branch --delete --force vcpu-stage01
+2026-12-10T13:06:36.6868775Z Deleted branch vcpu-stage01 (was 01f7f8b).
+2026-12-10T13:06:36.6897216Z ##[endgroup]
+2026-12-10T13:06:36.6898379Z [command]/usr/bin/git submodule status
+2026-12-10T13:06:36.7087461Z ##[group]Cleaning the repository
+2026-12-10T13:06:36.7088495Z [command]/usr/bin/git clean -ffdx
+2026-12-10T13:06:36.7146624Z Removing 24_vcpu/__pycache__/
+2026-12-10T13:06:36.7151914Z Removing 24_vcpu/build/
+2026-12-10T13:06:36.7153482Z [command]/usr/bin/git reset --hard HEAD
+2026-12-10T13:06:36.7247570Z HEAD is now at 01f7f8b Demonstrate UEEC virtual machine WRITE and preserve EXIT; local runner only
+2026-12-10T13:06:36.7251513Z ##[endgroup]
+2026-12-10T13:06:36.7253012Z ##[group]Disabling automatic garbage collection
+2026-12-10T13:06:36.7256209Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-10T13:06:36.7280961Z ##[endgroup]
+2026-12-10T13:06:36.7281973Z ##[group]Setting up auth
+2026-12-10T13:06:36.7285933Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T13:06:36.7308885Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T13:06:36.7496586Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T13:06:36.7521401Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T13:06:36.7709197Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-10T13:06:36.7738021Z ##[endgroup]
+2026-12-10T13:06:36.7738999Z ##[group]Fetching the repository
+2026-12-10T13:06:36.7745105Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +ee404a4763ee453db20c205d04733cb7179223c7:refs/remotes/origin/vcpu-stage01
+2026-12-10T13:06:37.3180964Z From https://github.com/syscall64-max/UEEC
+2026-12-10T13:06:37.3182144Z  + 01f7f8b...ee404a4 ee404a4763ee453db20c205d04733cb7179223c7 -> origin/vcpu-stage01  (forced update)
+2026-12-10T13:06:37.3200670Z ##[endgroup]
+2026-12-10T13:06:37.3201856Z ##[group]Determining the checkout info
+2026-12-10T13:06:37.3202757Z ##[endgroup]
+2026-12-10T13:06:37.3205602Z [command]/usr/bin/git sparse-checkout disable
+2026-12-10T13:06:37.3266289Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-10T13:06:37.3292591Z ##[group]Checking out the ref
+2026-12-10T13:06:37.3296122Z [command]/usr/bin/git checkout --progress --force -B vcpu-stage01 refs/remotes/origin/vcpu-stage01
+2026-12-10T13:06:37.3363896Z Warning: you are leaving 1 commit behind, not connected to
+2026-12-10T13:06:37.3364699Z any of your branches:
+2026-12-10T13:06:37.3365004Z 
+2026-12-10T13:06:37.3365488Z   01f7f8b Demonstrate UEEC virtual machine WRITE and preserve EXIT; local runner only
+2026-12-10T13:06:37.3366125Z 
+2026-12-10T13:06:37.3366538Z If you want to keep it by creating a new branch, this may be a good time
+2026-12-10T13:06:37.3367291Z to do so with:
+2026-12-10T13:06:37.3367560Z 
+2026-12-10T13:06:37.3367831Z  git branch <new-branch-name> 01f7f8b
+2026-12-10T13:06:37.3368210Z 
+2026-12-10T13:06:37.3368602Z Switched to a new branch 'vcpu-stage01'
+2026-12-10T13:06:37.3369799Z branch 'vcpu-stage01' set up to track 'origin/vcpu-stage01'.
+2026-12-10T13:06:37.3404674Z ##[endgroup]
+2026-12-10T13:06:37.3433674Z [command]/usr/bin/git log -1 --format=%H
+2026-12-10T13:06:37.3451121Z ee404a4763ee453db20c205d04733cb7179223c7
+2026-12-10T13:06:37.3458507Z ##[group]Removing auth
+2026-12-10T13:06:37.3462345Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T13:06:37.3489160Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T13:06:37.3707161Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T13:06:37.3728058Z http.https://github.com/.extraheader
+2026-12-10T13:06:37.3733695Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-10T13:06:37.3757811Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T13:06:37.3957307Z ##[endgroup]
+2026-12-10T13:06:37.4176612Z ##[group]Run set -eu
+2026-12-10T13:06:37.4177217Z [36;1mset -eu[0m
+2026-12-10T13:06:37.4177926Z [36;1mtest "$RUNNER_NAME" = UEEC[0m
+2026-12-10T13:06:37.4178552Z [36;1mtest "$RUNNER_ENVIRONMENT" = self-hosted[0m
+2026-12-10T13:06:37.4197720Z shell: /usr/bin/bash -e {0}
+2026-12-10T13:06:37.4198687Z ##[endgroup]
+2026-12-10T13:06:37.4319010Z ##[group]Run set -uo pipefail
+2026-12-10T13:06:37.4319673Z [36;1mset -uo pipefail[0m
+2026-12-10T13:06:37.4320187Z [36;1mcd 24_vcpu[0m
+2026-12-10T13:06:37.4320661Z [36;1mfailed=0[0m
+2026-12-10T13:06:37.4321176Z [36;1mmissing=0[0m
+2026-12-10T13:06:37.4321641Z [36;1mtested=0[0m
+2026-12-10T13:06:37.4322102Z [36;1mpick() {[0m
+2026-12-10T13:06:37.4322557Z [36;1m  local c[0m
+2026-12-10T13:06:37.4323029Z [36;1m  for c in "$@"; do[0m
+2026-12-10T13:06:37.4323610Z [36;1m    if command -v "$c" >/dev/null 2>&1; then[0m
+2026-12-10T13:06:37.4324237Z [36;1m      command -v "$c"[0m
+2026-12-10T13:06:37.4324762Z [36;1m      return 0[0m
+2026-12-10T13:06:37.4325243Z [36;1m    fi[0m
+2026-12-10T13:06:37.4325690Z [36;1m  done[0m
+2026-12-10T13:06:37.4326161Z [36;1m  return 1[0m
+2026-12-10T13:06:37.4326626Z [36;1m}[0m
+2026-12-10T13:06:37.4327183Z [36;1mwhile IFS='|' read -r arch candidates flags qemu; do[0m
+2026-12-10T13:06:37.4327956Z [36;1m  read -ra cc_candidates <<< "$candidates"[0m
+2026-12-10T13:06:37.4328647Z [36;1m  if ! cc=$(pick "${cc_candidates[@]}"); then[0m
+2026-12-10T13:06:37.4329378Z [36;1m    echo "BLOCKED $arch: missing compiler ($candidates)"[0m
+2026-12-10T13:06:37.4330075Z [36;1m    missing=$((missing+1))[0m
+2026-12-10T13:06:37.4330625Z [36;1m    continue[0m
+2026-12-10T13:06:37.4331131Z [36;1m  fi[0m
+2026-12-10T13:06:37.4331688Z [36;1m  if [[ -n "$qemu" ]] && ! command -v "$qemu" >/dev/null; then[0m
+2026-12-10T13:06:37.4332399Z [36;1m    echo "BLOCKED $arch: missing $qemu"[0m
+2026-12-10T13:06:37.4333026Z [36;1m    missing=$((missing+1))[0m
+2026-12-10T13:06:37.4333581Z [36;1m    continue[0m
+2026-12-10T13:06:37.4334058Z [36;1m  fi[0m
+2026-12-10T13:06:37.4334824Z [36;1m  if make clean && make all CC="$cc $flags" && readelf -h build/vcpu && make test RUNNER="$qemu"; then[0m
+2026-12-10T13:06:37.4335721Z [36;1m    echo "PASS HOST $arch"[0m
+2026-12-10T13:06:37.4336288Z [36;1m    tested=$((tested+1))[0m
+2026-12-10T13:06:37.4336915Z [36;1m  else[0m
+2026-12-10T13:06:37.4337393Z [36;1m    echo "FAIL HOST $arch"[0m
+2026-12-10T13:06:37.4337963Z [36;1m    failed=$((failed+1))[0m
+2026-12-10T13:06:37.4338493Z [36;1m  fi[0m
+2026-12-10T13:06:37.4338951Z [36;1mdone <<'TARGETS'[0m
+2026-12-10T13:06:37.4339453Z [36;1mx86-64|gcc||[0m
+2026-12-10T13:06:37.4339973Z [36;1mx86|i686-linux-gnu-gcc||qemu-i386[0m
+2026-12-10T13:06:37.4340619Z [36;1marm32|arm-linux-gnueabihf-gcc||qemu-arm[0m
+2026-12-10T13:06:37.4341348Z [36;1maarch64|aarch64-linux-gnu-gcc||qemu-aarch64[0m
+2026-12-10T13:06:37.4342489Z [36;1mriscv32|/opt/riscv32/bin/riscv32-unknown-linux-gnu-gcc riscv32-linux-gnu-gcc riscv32-unknown-linux-gnu-gcc||qemu-riscv32[0m
+2026-12-10T13:06:37.4343638Z [36;1mriscv64|riscv64-linux-gnu-gcc||qemu-riscv64[0m
+2026-12-10T13:06:37.4344360Z [36;1mpowerpc32|powerpc-linux-gnu-gcc||qemu-ppc[0m
+2026-12-10T13:06:37.4345092Z [36;1mpowerpc64|powerpc64-linux-gnu-gcc||qemu-ppc64[0m
+2026-12-10T13:06:37.4345872Z [36;1msparc32|sparc64-linux-gnu-gcc|-m32|qemu-sparc32plus[0m
+2026-12-10T13:06:37.4346631Z [36;1msparc64|sparc64-linux-gnu-gcc||qemu-sparc64[0m
+2026-12-10T13:06:37.4347749Z [36;1mloongarch64|loongarch64-linux-gnu-gcc loongarch64-linux-gnu-gcc-14 loongarch64-linux-gnu-gcc-15||qemu-loongarch64[0m
+2026-12-10T13:06:37.4348844Z [36;1ms390x|s390x-linux-gnu-gcc||qemu-s390x[0m
+2026-12-10T13:06:37.4349443Z [36;1mTARGETS[0m
+2026-12-10T13:06:37.4350045Z [36;1mecho "HOSTS: PASS=$tested FAIL=$failed BLOCKED=$missing"[0m
+2026-12-10T13:06:37.4351106Z [36;1mtest "$tested" -eq 12 && test "$failed" -eq 0 && test "$missing" -eq 0[0m
+2026-12-10T13:06:37.4368149Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-10T13:06:37.4368855Z ##[endgroup]
+2026-12-10T13:06:37.4418337Z rm -rf build
+2026-12-10T13:06:37.4434885Z mkdir -p build
+2026-12-10T13:06:37.4455219Z /usr/bin/gcc  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:06:37.6259927Z ELF Header:
+2026-12-10T13:06:37.6261086Z   Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+2026-12-10T13:06:37.6262083Z   Class:                             ELF64
+2026-12-10T13:06:37.6262760Z   Data:                              2's complement, little endian
+2026-12-10T13:06:37.6263462Z   Version:                           1 (current)
+2026-12-10T13:06:37.6264128Z   OS/ABI:                            UNIX - GNU
+2026-12-10T13:06:37.6264817Z   ABI Version:                       0
+2026-12-10T13:06:37.6265636Z   Type:                              EXEC (Executable file)
+2026-12-10T13:06:37.6266378Z   Machine:                           Advanced Micro Devices X86-64
+2026-12-10T13:06:37.6267062Z   Version:                           0x1
+2026-12-10T13:06:37.6267695Z   Entry point address:               0x4029a0
+2026-12-10T13:06:37.6268410Z   Start of program headers:          64 (bytes into file)
+2026-12-10T13:06:37.6269212Z   Start of section headers:          823600 (bytes into file)
+2026-12-10T13:06:37.6269901Z   Flags:                             0x0
+2026-12-10T13:06:37.6270518Z   Size of this header:               64 (bytes)
+2026-12-10T13:06:37.6271248Z   Size of program headers:           56 (bytes)
+2026-12-10T13:06:37.6271882Z   Number of program headers:         11
+2026-12-10T13:06:37.6272504Z   Size of section headers:           64 (bytes)
+2026-12-10T13:06:37.6273129Z   Number of section headers:         28
+2026-12-10T13:06:37.6273723Z   Section header string table index: 27
+2026-12-10T13:06:37.6274323Z python3 test.py 
+2026-12-10T13:06:38.4923011Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:06:38.4996466Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:06:38.4997685Z PASS HOST x86-64
+2026-12-10T13:06:38.5010572Z rm -rf build
+2026-12-10T13:06:38.5029751Z mkdir -p build
+2026-12-10T13:06:38.5055810Z /usr/bin/i686-linux-gnu-gcc  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:06:38.7289373Z ELF Header:
+2026-12-10T13:06:38.7290397Z   Magic:   7f 45 4c 46 01 01 01 03 00 00 00 00 00 00 00 00 
+2026-12-10T13:06:38.7291720Z   Class:                             ELF32
+2026-12-10T13:06:38.7292811Z   Data:                              2's complement, little endian
+2026-12-10T13:06:38.7294010Z   Version:                           1 (current)
+2026-12-10T13:06:38.7295091Z   OS/ABI:                            UNIX - GNU
+2026-12-10T13:06:38.7296178Z   ABI Version:                       0
+2026-12-10T13:06:38.7297264Z   Type:                              EXEC (Executable file)
+2026-12-10T13:06:38.7298507Z   Machine:                           Intel 80386
+2026-12-10T13:06:38.7299748Z   Version:                           0x1
+2026-12-10T13:06:38.7300906Z   Entry point address:               0x804ae50
+2026-12-10T13:06:38.7302137Z   Start of program headers:          52 (bytes into file)
+2026-12-10T13:06:38.7303553Z   Start of section headers:          749640 (bytes into file)
+2026-12-10T13:06:38.7304774Z   Flags:                             0x0
+2026-12-10T13:06:38.7305921Z   Size of this header:               52 (bytes)
+2026-12-10T13:06:38.7307191Z   Size of program headers:           32 (bytes)
+2026-12-10T13:06:38.7308401Z   Number of program headers:         9
+2026-12-10T13:06:38.7309600Z   Size of section headers:           40 (bytes)
+2026-12-10T13:06:38.7310891Z   Number of section headers:         24
+2026-12-10T13:06:38.7312066Z   Section header string table index: 23
+2026-12-10T13:06:38.7313258Z python3 test.py qemu-i386
+2026-12-10T13:07:17.7440011Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:07:17.7440434Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:07:17.7486149Z PASS HOST x86
+2026-12-10T13:07:17.7502168Z rm -rf build
+2026-12-10T13:07:17.7518682Z mkdir -p build
+2026-12-10T13:07:17.7537337Z /usr/bin/arm-linux-gnueabihf-gcc  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:07:17.9677535Z ELF Header:
+2026-12-10T13:07:17.9677934Z   Magic:   7f 45 4c 46 01 01 01 03 00 00 00 00 00 00 00 00 
+2026-12-10T13:07:17.9678303Z   Class:                             ELF32
+2026-12-10T13:07:17.9679364Z   Data:                              2's complement, little endian
+2026-12-10T13:07:17.9679740Z   Version:                           1 (current)
+2026-12-10T13:07:17.9680031Z   OS/ABI:                            UNIX - GNU
+2026-12-10T13:07:17.9680304Z   ABI Version:                       0
+2026-12-10T13:07:17.9680595Z   Type:                              EXEC (Executable file)
+2026-12-10T13:07:17.9680973Z   Machine:                           ARM
+2026-12-10T13:07:17.9681367Z   Version:                           0x1
+2026-12-10T13:07:17.9681625Z   Entry point address:               0x10f75
+2026-12-10T13:07:17.9681927Z   Start of program headers:          52 (bytes into file)
+2026-12-10T13:07:17.9682487Z   Start of section headers:          487316 (bytes into file)
+2026-12-10T13:07:17.9682993Z   Flags:                             0x5000400, Version5 EABI, hard-float ABI
+2026-12-10T13:07:17.9683324Z   Size of this header:               52 (bytes)
+2026-12-10T13:07:17.9683611Z   Size of program headers:           32 (bytes)
+2026-12-10T13:07:17.9683884Z   Number of program headers:         8
+2026-12-10T13:07:17.9684148Z   Size of section headers:           40 (bytes)
+2026-12-10T13:07:17.9684416Z   Number of section headers:         25
+2026-12-10T13:07:17.9684670Z   Section header string table index: 24
+2026-12-10T13:07:17.9688961Z python3 test.py qemu-arm
+2026-12-10T13:07:49.4165719Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:07:49.4166704Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:07:49.4220595Z PASS HOST arm32
+2026-12-10T13:07:49.4238109Z rm -rf build
+2026-12-10T13:07:49.4256319Z mkdir -p build
+2026-12-10T13:07:49.4276719Z /usr/bin/aarch64-linux-gnu-gcc  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:07:49.6463648Z ELF Header:
+2026-12-10T13:07:49.6463959Z   Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+2026-12-10T13:07:49.6464270Z   Class:                             ELF64
+2026-12-10T13:07:49.6464601Z   Data:                              2's complement, little endian
+2026-12-10T13:07:49.6464915Z   Version:                           1 (current)
+2026-12-10T13:07:49.6465209Z   OS/ABI:                            UNIX - GNU
+2026-12-10T13:07:49.6465478Z   ABI Version:                       0
+2026-12-10T13:07:49.6465758Z   Type:                              EXEC (Executable file)
+2026-12-10T13:07:49.6466055Z   Machine:                           AArch64
+2026-12-10T13:07:49.6466312Z   Version:                           0x1
+2026-12-10T13:07:49.6466574Z   Entry point address:               0x401380
+2026-12-10T13:07:49.6466886Z   Start of program headers:          64 (bytes into file)
+2026-12-10T13:07:49.6475140Z   Start of section headers:          704224 (bytes into file)
+2026-12-10T13:07:49.6475566Z   Flags:                             0x0
+2026-12-10T13:07:49.6475994Z   Size of this header:               64 (bytes)
+2026-12-10T13:07:49.6476309Z   Size of program headers:           56 (bytes)
+2026-12-10T13:07:49.6476589Z   Number of program headers:         7
+2026-12-10T13:07:49.6476858Z   Size of section headers:           64 (bytes)
+2026-12-10T13:07:49.6477125Z   Number of section headers:         25
+2026-12-10T13:07:49.6477380Z   Section header string table index: 24
+2026-12-10T13:07:49.6477671Z python3 test.py qemu-aarch64
+2026-12-10T13:08:23.8904392Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:08:23.8905234Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:08:23.8955061Z PASS HOST aarch64
+2026-12-10T13:08:23.8971529Z rm -rf build
+2026-12-10T13:08:23.8988889Z mkdir -p build
+2026-12-10T13:08:23.9008549Z /opt/riscv32/bin/riscv32-unknown-linux-gnu-gcc  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:08:24.2165905Z ELF Header:
+2026-12-10T13:08:24.2167878Z   Magic:   7f 45 4c 46 01 01 01 03 00 00 00 00 00 00 00 00 
+2026-12-10T13:08:24.2168227Z   Class:                             ELF32
+2026-12-10T13:08:24.2168879Z   Data:                              2's complement, little endian
+2026-12-10T13:08:24.2169372Z   Version:                           1 (current)
+2026-12-10T13:08:24.2169671Z   OS/ABI:                            UNIX - GNU
+2026-12-10T13:08:24.2169936Z   ABI Version:                       0
+2026-12-10T13:08:24.2170214Z   Type:                              EXEC (Executable file)
+2026-12-10T13:08:24.2170513Z   Machine:                           RISC-V
+2026-12-10T13:08:24.2170833Z   Version:                           0x1
+2026-12-10T13:08:24.2171266Z   Entry point address:               0x112c0
+2026-12-10T13:08:24.2171568Z   Start of program headers:          52 (bytes into file)
+2026-12-10T13:08:24.2171907Z   Start of section headers:          709404 (bytes into file)
+2026-12-10T13:08:24.2172270Z   Flags:                             0x5, RVC, double-float ABI
+2026-12-10T13:08:24.2172573Z   Size of this header:               52 (bytes)
+2026-12-10T13:08:24.2172855Z   Size of program headers:           32 (bytes)
+2026-12-10T13:08:24.2173136Z   Number of program headers:         7
+2026-12-10T13:08:24.2173397Z   Size of section headers:           40 (bytes)
+2026-12-10T13:08:24.2173663Z   Number of section headers:         32
+2026-12-10T13:08:24.2173924Z   Section header string table index: 31
+2026-12-10T13:08:24.2178961Z python3 test.py qemu-riscv32
+2026-12-10T13:08:54.2455849Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:08:54.2456425Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:08:54.2504845Z PASS HOST riscv32
+2026-12-10T13:08:54.2519970Z rm -rf build
+2026-12-10T13:08:54.2537597Z mkdir -p build
+2026-12-10T13:08:54.2557603Z /usr/bin/riscv64-linux-gnu-gcc  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:08:54.6115273Z ELF Header:
+2026-12-10T13:08:54.6115599Z   Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+2026-12-10T13:08:54.6116204Z   Class:                             ELF64
+2026-12-10T13:08:54.6116507Z   Data:                              2's complement, little endian
+2026-12-10T13:08:54.6116821Z   Version:                           1 (current)
+2026-12-10T13:08:54.6117107Z   OS/ABI:                            UNIX - GNU
+2026-12-10T13:08:54.6117372Z   ABI Version:                       0
+2026-12-10T13:08:54.6117649Z   Type:                              EXEC (Executable file)
+2026-12-10T13:08:54.6117942Z   Machine:                           RISC-V
+2026-12-10T13:08:54.6118195Z   Version:                           0x1
+2026-12-10T13:08:54.6118459Z   Entry point address:               0x10f58
+2026-12-10T13:08:54.6118762Z   Start of program headers:          64 (bytes into file)
+2026-12-10T13:08:54.6119106Z   Start of section headers:          580096 (bytes into file)
+2026-12-10T13:08:54.6119449Z   Flags:                             0x5, RVC, double-float ABI
+2026-12-10T13:08:54.6119763Z   Size of this header:               64 (bytes)
+2026-12-10T13:08:54.6120056Z   Size of program headers:           56 (bytes)
+2026-12-10T13:08:54.6120347Z   Number of program headers:         8
+2026-12-10T13:08:54.6120614Z   Size of section headers:           64 (bytes)
+2026-12-10T13:08:54.6120937Z   Number of section headers:         25
+2026-12-10T13:08:54.6121328Z   Section header string table index: 24
+2026-12-10T13:08:54.6125863Z python3 test.py qemu-riscv64
+2026-12-10T13:09:25.9083829Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:09:25.9086154Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:09:25.9132845Z PASS HOST riscv64
+2026-12-10T13:09:25.9148711Z rm -rf build
+2026-12-10T13:09:25.9167312Z mkdir -p build
+2026-12-10T13:09:25.9187273Z /usr/bin/powerpc-linux-gnu-gcc  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:09:26.1119928Z ELF Header:
+2026-12-10T13:09:26.1121530Z   Magic:   7f 45 4c 46 01 02 01 00 00 00 00 00 00 00 00 00 
+2026-12-10T13:09:26.1122438Z   Class:                             ELF32
+2026-12-10T13:09:26.1122987Z   Data:                              2's complement, big endian
+2026-12-10T13:09:26.1123584Z   Version:                           1 (current)
+2026-12-10T13:09:26.1123885Z   OS/ABI:                            UNIX - System V
+2026-12-10T13:09:26.1124153Z   ABI Version:                       0
+2026-12-10T13:09:26.1124424Z   Type:                              EXEC (Executable file)
+2026-12-10T13:09:26.1124707Z   Machine:                           PowerPC
+2026-12-10T13:09:26.1124957Z   Version:                           0x1
+2026-12-10T13:09:26.1125218Z   Entry point address:               0x10001928
+2026-12-10T13:09:26.1125520Z   Start of program headers:          52 (bytes into file)
+2026-12-10T13:09:26.1125858Z   Start of section headers:          715596 (bytes into file)
+2026-12-10T13:09:26.1126153Z   Flags:                             0x0
+2026-12-10T13:09:26.1126418Z   Size of this header:               52 (bytes)
+2026-12-10T13:09:26.1126692Z   Size of program headers:           32 (bytes)
+2026-12-10T13:09:26.1126958Z   Number of program headers:         7
+2026-12-10T13:09:26.1127219Z   Size of section headers:           40 (bytes)
+2026-12-10T13:09:26.1127481Z   Number of section headers:         25
+2026-12-10T13:09:26.1127729Z   Section header string table index: 24
+2026-12-10T13:09:26.1131856Z python3 test.py qemu-ppc
+2026-12-10T13:10:01.1833393Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:10:01.1833833Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:10:01.1887416Z PASS HOST powerpc32
+2026-12-10T13:10:01.1903304Z rm -rf build
+2026-12-10T13:10:01.1922497Z mkdir -p build
+2026-12-10T13:10:01.1941114Z /usr/bin/powerpc64-linux-gnu-gcc  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:10:01.4021766Z ELF Header:
+2026-12-10T13:10:01.4022168Z   Magic:   7f 45 4c 46 02 02 01 03 00 00 00 00 00 00 00 00 
+2026-12-10T13:10:01.4022593Z   Class:                             ELF64
+2026-12-10T13:10:01.4022892Z   Data:                              2's complement, big endian
+2026-12-10T13:10:01.4023221Z   Version:                           1 (current)
+2026-12-10T13:10:01.4023519Z   OS/ABI:                            UNIX - GNU
+2026-12-10T13:10:01.4023786Z   ABI Version:                       0
+2026-12-10T13:10:01.4024066Z   Type:                              EXEC (Executable file)
+2026-12-10T13:10:01.4024378Z   Machine:                           PowerPC64
+2026-12-10T13:10:01.4024659Z   Version:                           0x1
+2026-12-10T13:10:01.4024936Z   Entry point address:               0x100da928
+2026-12-10T13:10:01.4025253Z   Start of program headers:          64 (bytes into file)
+2026-12-10T13:10:01.4025603Z   Start of section headers:          995864 (bytes into file)
+2026-12-10T13:10:01.4025922Z   Flags:                             0x1, abiv1
+2026-12-10T13:10:01.4026205Z   Size of this header:               64 (bytes)
+2026-12-10T13:10:01.4026499Z   Size of program headers:           56 (bytes)
+2026-12-10T13:10:01.4026779Z   Number of program headers:         6
+2026-12-10T13:10:01.4027074Z   Size of section headers:           64 (bytes)
+2026-12-10T13:10:01.4027349Z   Number of section headers:         25
+2026-12-10T13:10:01.4027612Z   Section header string table index: 24
+2026-12-10T13:10:01.4033448Z python3 test.py qemu-ppc64
+2026-12-10T13:10:34.4853988Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:10:34.4856184Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:10:34.4902715Z PASS HOST powerpc64
+2026-12-10T13:10:34.4918249Z rm -rf build
+2026-12-10T13:10:34.4936613Z mkdir -p build
+2026-12-10T13:10:34.4955493Z /usr/bin/sparc64-linux-gnu-gcc -m32 -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:10:34.6943594Z ELF Header:
+2026-12-10T13:10:34.6944109Z   Magic:   7f 45 4c 46 01 02 01 03 00 00 00 00 00 00 00 00 
+2026-12-10T13:10:34.6944956Z   Class:                             ELF32
+2026-12-10T13:10:34.6945246Z   Data:                              2's complement, big endian
+2026-12-10T13:10:34.6945549Z   Version:                           1 (current)
+2026-12-10T13:10:34.6945953Z   OS/ABI:                            UNIX - GNU
+2026-12-10T13:10:34.6946230Z   ABI Version:                       0
+2026-12-10T13:10:34.6946500Z   Type:                              EXEC (Executable file)
+2026-12-10T13:10:34.6946796Z   Machine:                           Sparc v8+
+2026-12-10T13:10:34.6947053Z   Version:                           0x1
+2026-12-10T13:10:34.6947307Z   Entry point address:               0x11c00
+2026-12-10T13:10:34.6947605Z   Start of program headers:          52 (bytes into file)
+2026-12-10T13:10:34.6947941Z   Start of section headers:          583552 (bytes into file)
+2026-12-10T13:10:34.6948237Z   Flags:                             0x300
+2026-12-10T13:10:34.6948495Z   Size of this header:               52 (bytes)
+2026-12-10T13:10:34.6948780Z   Size of program headers:           32 (bytes)
+2026-12-10T13:10:34.6949048Z   Number of program headers:         7
+2026-12-10T13:10:34.6949310Z   Size of section headers:           40 (bytes)
+2026-12-10T13:10:34.6949588Z   Number of section headers:         24
+2026-12-10T13:10:34.6949952Z   Section header string table index: 23
+2026-12-10T13:10:34.6954425Z python3 test.py qemu-sparc32plus
+2026-12-10T13:11:12.8618506Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:11:12.8618917Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:11:12.8668453Z PASS HOST sparc32
+2026-12-10T13:11:12.8684278Z rm -rf build
+2026-12-10T13:11:12.8701296Z mkdir -p build
+2026-12-10T13:11:12.8720407Z /usr/bin/sparc64-linux-gnu-gcc  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:11:13.0545246Z ELF Header:
+2026-12-10T13:11:13.0556018Z   Magic:   7f 45 4c 46 02 02 01 03 00 00 00 00 00 00 00 00 
+2026-12-10T13:11:13.0556598Z   Class:                             ELF64
+2026-12-10T13:11:13.0556928Z   Data:                              2's complement, big endian
+2026-12-10T13:11:13.0557240Z   Version:                           1 (current)
+2026-12-10T13:11:13.0557542Z   OS/ABI:                            UNIX - GNU
+2026-12-10T13:11:13.0557812Z   ABI Version:                       0
+2026-12-10T13:11:13.0558093Z   Type:                              EXEC (Executable file)
+2026-12-10T13:11:13.0558390Z   Machine:                           Sparc v9
+2026-12-10T13:11:13.0558655Z   Version:                           0x1
+2026-12-10T13:11:13.0558923Z   Entry point address:               0x1018e8
+2026-12-10T13:11:13.0559232Z   Start of program headers:          64 (bytes into file)
+2026-12-10T13:11:13.0559580Z   Start of section headers:          1125792 (bytes into file)
+2026-12-10T13:11:13.0559924Z   Flags:                             0x202, ultrasparcI, rmo
+2026-12-10T13:11:13.0560228Z   Size of this header:               64 (bytes)
+2026-12-10T13:11:13.0560522Z   Size of program headers:           56 (bytes)
+2026-12-10T13:11:13.0560909Z   Number of program headers:         7
+2026-12-10T13:11:13.0561315Z   Size of section headers:           64 (bytes)
+2026-12-10T13:11:13.0561586Z   Number of section headers:         24
+2026-12-10T13:11:13.0561837Z   Section header string table index: 23
+2026-12-10T13:11:13.0562097Z python3 test.py qemu-sparc64
+2026-12-10T13:11:48.0902748Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:11:48.0903135Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:11:48.0967448Z PASS HOST sparc64
+2026-12-10T13:11:48.0984529Z rm -rf build
+2026-12-10T13:11:48.1008620Z mkdir -p build
+2026-12-10T13:11:48.1030353Z /usr/bin/loongarch64-linux-gnu-gcc-14  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:11:48.2597568Z /tmp/ccxUmh2Q.s: Assembler messages:
+2026-12-10T13:11:48.2598156Z /tmp/ccxUmh2Q.s:105: Warning: Right shift of negative numbers may be changed from arithmetic right shift to logical right shift!
+2026-12-10T13:11:48.3473445Z ELF Header:
+2026-12-10T13:11:48.3473730Z   Magic:   7f 45 4c 46 02 01 01 03 00 00 00 00 00 00 00 00 
+2026-12-10T13:11:48.3474040Z   Class:                             ELF64
+2026-12-10T13:11:48.3474655Z   Data:                              2's complement, little endian
+2026-12-10T13:11:48.3475032Z   Version:                           1 (current)
+2026-12-10T13:11:48.3475310Z   OS/ABI:                            UNIX - GNU
+2026-12-10T13:11:48.3475570Z   ABI Version:                       0
+2026-12-10T13:11:48.3475841Z   Type:                              EXEC (Executable file)
+2026-12-10T13:11:48.3476132Z   Machine:                           LoongArch
+2026-12-10T13:11:48.3476387Z   Version:                           0x1
+2026-12-10T13:11:48.3476647Z   Entry point address:               0x120001530
+2026-12-10T13:11:48.3476964Z   Start of program headers:          64 (bytes into file)
+2026-12-10T13:11:48.3477305Z   Start of section headers:          734800 (bytes into file)
+2026-12-10T13:11:48.3477668Z   Flags:                             0x43, DOUBLE-FLOAT, OBJ-v1
+2026-12-10T13:11:48.3477975Z   Size of this header:               64 (bytes)
+2026-12-10T13:11:48.3478264Z   Size of program headers:           56 (bytes)
+2026-12-10T13:11:48.3478544Z   Number of program headers:         7
+2026-12-10T13:11:48.3478809Z   Size of section headers:           64 (bytes)
+2026-12-10T13:11:48.3479076Z   Number of section headers:         23
+2026-12-10T13:11:48.3479330Z   Section header string table index: 22
+2026-12-10T13:11:48.3483653Z python3 test.py qemu-loongarch64
+2026-12-10T13:12:11.6013531Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:12:11.6013956Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:12:11.6064472Z PASS HOST loongarch64
+2026-12-10T13:12:11.6079987Z rm -rf build
+2026-12-10T13:12:11.6098473Z mkdir -p build
+2026-12-10T13:12:11.6117654Z /usr/bin/s390x-linux-gnu-gcc  -O2 -Wall -Wextra -Werror -std=c11 vcpu.c -static -o build/vcpu
+2026-12-10T13:12:11.7963404Z ELF Header:
+2026-12-10T13:12:11.7963818Z   Magic:   7f 45 4c 46 02 02 01 00 00 00 00 00 00 00 00 00 
+2026-12-10T13:12:11.7964117Z   Class:                             ELF64
+2026-12-10T13:12:11.7964417Z   Data:                              2's complement, big endian
+2026-12-10T13:12:11.7964713Z   Version:                           1 (current)
+2026-12-10T13:12:11.7964989Z   OS/ABI:                            UNIX - System V
+2026-12-10T13:12:11.7965252Z   ABI Version:                       0
+2026-12-10T13:12:11.7965514Z   Type:                              EXEC (Executable file)
+2026-12-10T13:12:11.7965801Z   Machine:                           IBM S/390
+2026-12-10T13:12:11.7966051Z   Version:                           0x1
+2026-12-10T13:12:11.7966300Z   Entry point address:               0x1001530
+2026-12-10T13:12:11.7966594Z   Start of program headers:          64 (bytes into file)
+2026-12-10T13:12:11.7966925Z   Start of section headers:          706056 (bytes into file)
+2026-12-10T13:12:11.7967223Z   Flags:                             0x0
+2026-12-10T13:12:11.7967468Z   Size of this header:               64 (bytes)
+2026-12-10T13:12:11.7967743Z   Size of program headers:           56 (bytes)
+2026-12-10T13:12:11.7968006Z   Number of program headers:         7
+2026-12-10T13:12:11.7968260Z   Size of section headers:           64 (bytes)
+2026-12-10T13:12:11.7968515Z   Number of section headers:         21
+2026-12-10T13:12:11.7968756Z   Section header string table index: 20
+2026-12-10T13:12:11.7973595Z python3 test.py qemu-s390x
+2026-12-10T13:12:38.5509224Z PASS 324 positive executions + 4 malformed cases
+2026-12-10T13:12:38.5509623Z PASS 1944 relocated WRITE executions + 5 malformed WRITE cases
+2026-12-10T13:12:38.5557484Z PASS HOST s390x
+2026-12-10T13:12:38.5557892Z HOSTS: PASS=12 FAIL=0 BLOCKED=0
+2026-12-10T13:12:38.5666464Z Post job cleanup.
+2026-12-10T13:12:38.6516854Z [command]/usr/bin/git version
+2026-12-10T13:12:38.6548577Z git version 2.53.0
+2026-12-10T13:12:38.6575087Z Copying '/home/ubuntu/.gitconfig' to '/home/ubuntu/actions-runner/actions-runner/UEEC/_temp/b403a55f-92d6-4f99-8c38-467a8993ce90/.gitconfig'
+2026-12-10T13:12:38.6581866Z Temporarily overriding HOME='/home/ubuntu/actions-runner/actions-runner/UEEC/_temp/b403a55f-92d6-4f99-8c38-467a8993ce90' before making global git config changes
+2026-12-10T13:12:38.6583673Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-10T13:12:38.6586045Z [command]/usr/bin/git config --global --add safe.directory /home/ubuntu/actions-runner/actions-runner/UEEC/UEEC/UEEC
+2026-12-10T13:12:38.6614577Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-10T13:12:38.6641042Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-10T13:12:38.6831368Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-10T13:12:38.6857638Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-10T13:12:38.7161165Z Cleaning up orphan processes
+2026-12-10T13:12:38.7872396Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
