@@ -1,0 +1,31 @@
+name: vCPU Stage 01
+on:
+  push:
+    branches: [vcpu-stage01]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C 24_vcpu test
+  cross:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: x86, cc: i686-linux-gnu-gcc, pkg: gcc-i686-linux-gnu, qemu: qemu-i386}
+          - {arch: arm, cc: arm-linux-gnueabihf-gcc, pkg: gcc-arm-linux-gnueabihf, qemu: qemu-arm}
+          - {arch: aarch64, cc: aarch64-linux-gnu-gcc, pkg: gcc-aarch64-linux-gnu, qemu: qemu-aarch64}
+          - {arch: riscv64, cc: riscv64-linux-gnu-gcc, pkg: gcc-riscv64-linux-gnu, qemu: qemu-riscv64}
+          - {arch: ppc, cc: powerpc-linux-gnu-gcc, pkg: gcc-powerpc-linux-gnu, qemu: qemu-ppc}
+          - {arch: ppc64, cc: powerpc64-linux-gnu-gcc, pkg: gcc-powerpc64-linux-gnu, qemu: qemu-ppc64}
+          - {arch: sparc64, cc: sparc64-linux-gnu-gcc, pkg: gcc-sparc64-linux-gnu, qemu: qemu-sparc64}
+          - {arch: s390x, cc: s390x-linux-gnu-gcc, pkg: gcc-s390x-linux-gnu, qemu: qemu-s390x}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y qemu-user ${{ matrix.pkg }}
+      - run: make -C 24_vcpu test CC=${{ matrix.cc }} RUNNER=${{ matrix.qemu }}
