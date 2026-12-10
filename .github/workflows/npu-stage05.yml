@@ -1,0 +1,289 @@
+name: NPU Stage 05 - heterogeneous CPU NPU (local only)
+on:
+  push:
+    branches: [npu-stage01]
+    paths:
+      - '.github/workflows/npu-stage05.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ueec-local-npu
+  cancel-in-progress: false
+jobs:
+  local:
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 25
+    env:
+      NVDLA_IMAGE: nvdla/vp@sha256:3c6e810dcc0ebf3321c01c47828a8bbf51cf12c515618d9176130f8f93d5d874
+    steps:
+      - name: Verify dedicated runner and pinned local image
+        shell: bash
+        run: |
+          set -eu
+          test "$RUNNER_NAME" = UEEC
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          docker image inspect "$NVDLA_IMAGE" --format '{{.Id}} {{.Architecture}}'
+      - name: Download pinned MNIST model and input
+        shell: bash
+        run: |
+          set -eu
+          dir=$(mktemp -d "$RUNNER_TEMP/ueec-npu-XXXXXX")
+          echo "NPU_FIXTURES=$dir" >> "$GITHUB_ENV"
+          base=https://raw.githubusercontent.com/minos-computing/minos-computing.github.io/4d58e449e51afc180b4c7556717fdb1874d58539/tutorials/ppopp21/code/40%20nvdla/mnist
+          curl -fLsS --retry 2 --max-time 90 "$base/mnist.prototxt" -o "$dir/mnist.prototxt"
+          curl -fLsS --retry 2 --max-time 90 "$base/mnist.caffemodel" -o "$dir/mnist.caffemodel"
+          curl -fLsS --retry 2 --max-time 90 https://raw.githubusercontent.com/nvdla/sw/79538ba1b52b040a4a4645f630e457fa01839e90/regression/images/digits/seven.pgm -o "$dir/seven.pgm"
+          cd "$dir"
+          test "$(wc -c < mnist.prototxt)" -eq 1806
+          test "$(wc -c < mnist.caffemodel)" -eq 1725135
+          test "$(wc -c < seven.pgm)" -eq 797
+          sha256sum *
+          chmod 0755 "$dir"
+          chmod 0644 "$dir"/mnist.prototxt "$dir"/mnist.caffemodel "$dir"/seven.pgm
+      - name: Compile CPU and NPU, package two nodes, execute and compare
+        shell: bash
+        run: |
+          set -eu
+          python3 -u - <<'PY'
+          import hashlib, math, os, pty, re, select, signal, struct, subprocess, sys, time
+          from pathlib import Path
+          image = os.environ["NVDLA_IMAGE"]
+          name = "ueec-npu-inference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
+          cmd = ["docker", "run", "--rm", "--pull", "never", "--name", name,
+                 "-it", "--network", "none", "--cap-drop", "ALL",
+                 "--security-opt", "no-new-privileges", "--memory", "4g",
+                 "--cpus", "2", "--pids-limit", "256",
+                 "--mount", "type=bind,source=" + os.environ["NPU_FIXTURES"] + ",target=/fixtures,readonly",
+                 "--entrypoint", "/bin/sh", image, "-c",
+                 "set -e; cd /usr/local/nvdla && mkdir -p ueec-fixtures && cp /fixtures/mnist.prototxt /fixtures/mnist.caffemodel /fixtures/seven.pgm ueec-fixtures/ && "
+                 "cd ueec-fixtures && export LD_LIBRARY_PATH=/usr/local/nvdla && "
+                 "../nvdla_compiler --prototxt mnist.prototxt --caffemodel mnist.caffemodel "
+                 "--profile fast-math --cprecision fp16 --configtarget nv_full -o . && "
+                 "test -s fast-math.nvdla && sha256sum fast-math.nvdla && "
+                 "printf '\\n%s\\n' UEEC_COMPILE_OK && cd .. && "
+                 "export SC_SIGNAL_WRITE_CHECK=DISABLE && "
+                 "exec aarch64_toplevel -c aarch64_nvdla.lua"]
+          work=Path(os.environ["NPU_FIXTURES"])
+          # C verifier is compiled on the physical x86-64 runner, not in guest.
+          # Binary is executed only after byte-exact comparison with original.
+          source=work/"verify.c"
+          source.write_text(r"""
+          #include <stdio.h>
+          #include <stdint.h>
+          #include <string.h>
+          static uint32_t u32(const unsigned char *p) {
+              return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);
+          }
+          int main(int argc,char **argv) {
+              unsigned char b[57];
+              const uint32_t fields[8]={0,43,1,1,10,32,32,32};
+              if(argc!=2) return 2;
+              FILE *f=fopen(argv[1],"rb");
+              if(!f) return 3;
+              size_t n=fread(b,1,sizeof b,f);
+              int error=ferror(f);
+              fclose(f);
+              if(error||n!=56||memcmp(b,"DIMG",4)) return 4;
+              for(unsigned i=0;i<8;i++) if(u32(b+4+4*i)!=fields[i]) return 5;
+              unsigned best=0, max=0, ties=0;
+              for(unsigned i=0;i<10;i++) {
+                  unsigned v=(unsigned)b[36+2*i]|((unsigned)b[37+2*i]<<8);
+                  if(v>0x3c00) return 6;
+                  if(v>max){max=v;best=i;ties=1;}
+                  else if(v==max) ties++;
+              }
+              if(ties!=1||best!=7) return 7;
+              printf("CPU verifier: digit=%u fp16=0x%04x\n",best,max);
+              return 0;
+          }
+          """)
+          original_cpu=work/"cpu-check"
+          subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror",str(source),"-o",str(original_cpu)],check=True,timeout=60)
+          cpu=original_cpu.read_bytes()
+          print("Original CPU ELF",len(cpu),"bytes",hashlib.sha256(cpu).hexdigest())
+          pid, fd = pty.fork()
+          if pid == 0:
+              os.execvp(cmd[0], cmd)
+          buf = b""
+          def expect(pattern, seconds):
+              global buf
+              deadline = time.monotonic() + seconds
+              while time.monotonic() < deadline:
+                  match = re.search(pattern, buf, re.M)
+                  if match:
+                      buf = buf[match.end():]
+                      return match.group()
+                  if not select.select([fd], [], [], 1)[0]:
+                      continue
+                  try:
+                      data = os.read(fd, 65536)
+                  except OSError as exc:
+                      raise RuntimeError("Simulator exited before expected marker") from exc
+                  if not data:
+                      raise RuntimeError("Simulator closed terminal")
+                  sys.stdout.buffer.write(data)
+                  sys.stdout.buffer.flush()
+                  buf = (buf + data)[-262144:]
+              raise TimeoutError("Missing marker: " + repr(pattern) + "; terminal tail: " + repr(buf[-1600:]))
+          def send(line):
+              os.write(fd, line.encode() + b"\r")
+          def guest(command, marker, seconds=60):
+              # printf constructs the marker only on successful execution;
+              # the terminal echo cannot itself satisfy the anchored regex.
+              send(command + " && printf '\\n%s%s\\n' 'UEEC_NPU_' '" + marker + "'")
+              expect(rb"(?:^|\n)UEEC_NPU_" + marker.encode() + rb"\r*\n", seconds)
+          # Provisional NPU identifiers; no changes to the Core namespace.
+          # CPU CODE is a complete opaque Linux x86-64 ELF for this experiment.
+          CPU_WORD = (1<<27)|(2<<20)|(2<<18)|(10<<10)|(1<<5)|(1<<3)|(1<<2)
+          NPU_WORD = (2<<27)|(5<<7)
+          TARGET = b"NVIDIA:NVDLA:nv_full:fp16:loadable"
+          NAMES = (b"cpu-check",b"npu-mnist")
+          def require(ok, why):
+              if not ok:
+                  raise ValueError(why)
+          def pack(cpu,npu,endian,reverse):
+              e="<" if endian==0 else ">"
+              md=struct.pack(e+"9H",0,1,1,0,0x500,0,0,0,len(TARGET))+TARGET
+              order=(1,0) if reverse else (0,1)
+              words=(CPU_WORD,NPU_WORD)
+              prefix=b"_GM"+bytes([1|(endian<<7)])+struct.pack(e+"HH",2,2)
+              prefix+=b"".join(struct.pack(e+"IH",words[k],1) for k in order)
+              mapping={0:(1,),1:(2,3)}
+              prefix+=b"".join(struct.pack(e+"HI",i,j) for i,k in enumerate(order) for j in mapping[k])
+              names=bytes(map(len,NAMES))+struct.pack(e+"HH",*order)+b"".join(NAMES)
+              h=len(prefix)+40+len(names)
+              sh=b"".join(struct.pack(e+"HII",t,n,n) for t,n in ((0,h),(1,len(cpu)),(1,len(npu)),(13,len(md))))
+              return prefix+sh+names+cpu+npu+md
+          def extract(blob):
+              require(len(blob)>=100 and blob[:3]==b"_GM" and blob[3]&127==1,"file header")
+              e=">" if blob[3]&128 else "<"
+              require(struct.unpack_from(e+"HH",blob,4)==(2,2),"counts")
+              nodes=[struct.unpack_from(e+"IH",blob,8+6*i) for i in range(2)]
+              require(set(nodes)=={(CPU_WORD,1),(NPU_WORD,1)},"node identities")
+              order=tuple(0 if w==CPU_WORD else 1 for w,f in nodes)
+              mapping={0:(1,),1:(2,3)}
+              expected=[(i,j) for i,k in enumerate(order) for j in mapping[k]]
+              require([struct.unpack_from(e+"HI",blob,20+6*i) for i in range(3)]==expected,"mapping")
+              sizes=[]
+              for i,t in enumerate((0,1,1,13)):
+                  kind,sz,ds=struct.unpack_from(e+"HII",blob,38+10*i)
+                  require(kind==t and sz==ds and sz>0,"section header")
+                  sizes.append(sz)
+              h,c,n,m=sizes
+              names=bytes(map(len,NAMES))+struct.pack(e+"HH",*order)+b"".join(NAMES)
+              require(h==78+len(names) and h+c+n+m==len(blob),"section bounds")
+              require(blob[78:h]==names,"name table")
+              cpu=blob[h:h+c]
+              npu=blob[h+c:h+c+n]
+              md=blob[h+c+n:]
+              require(len(md)>=18 and struct.unpack_from(e+"9H",md)==(0,1,1,0,0x500,0,0,0,len(md)-18),"metadata header")
+              require(md[18:]==TARGET,"NPU target")
+              require(cpu[:4]==b"\x7fELF" and cpu[4:6]==b"\x02\x01" and cpu[18:20]==b"\x3e\x00","CPU ELF ABI")
+              return cpu,npu
+          def reject(blob,label):
+              try:
+                  extract(blob)
+              except ValueError:
+                  print("PASS rejection:",label)
+                  return
+              raise AssertionError("accepted invalid container "+label)
+          def changed(blob,offset):
+              z=bytearray(blob)
+              z[offset]^=0xff
+              return bytes(z)
+          def read_container_file(filename):
+              return subprocess.check_output(["docker","exec",name,"cat",
+                      "/usr/local/nvdla/ueec-fixtures/"+filename],timeout=30)
+          def write_container_file(filename, data):
+              subprocess.run(["docker","exec","-i",name,"sh","-c",
+                      "cat > /usr/local/nvdla/ueec-fixtures/"+filename],
+                      input=data,check=True,timeout=30)
+          try:
+              expect(rb"(?:^|\n)UEEC_COMPILE_OK\r*\n", 300)
+              expect(rb"DMI mode enable", 60)
+              expect(rb"login:\s*$", 240)
+              send("root")
+              expect(rb"[Pp]assword:\s*$", 30)
+              send("nvdla")
+              expect(rb"(?:^|\n)[^\r\n]*#\s*$", 30)
+              guest("test \"$(uname -m)\" = aarch64 && uname -a", "GUEST_BOOT")
+              guest("mount -t 9p -o trans=virtio r /mnt && test -s /mnt/opendla_1.ko", "MOUNT")
+              guest("cd /mnt && insmod drm.ko && insmod opendla_1.ko", "MODULES", 90)
+              guest("lsmod && ls -l /dev/dri && dmesg | grep -i 'Initialized nvdla' && "
+                    "(test -c /dev/dri/renderD128 || test -c /dev/dri/card0)", "DRIVER_BOUND")
+              guest("cd /mnt/ueec-fixtures && export LD_LIBRARY_PATH=/mnt && test -x /mnt/nvdla_runtime && cat /proc/interrupts", "RUNTIME_READY")
+              # Match the manually successful scenario, including its input image.
+              # Each trial must cause a fresh NVDLA interrupt and a fresh output.
+              guest("irq_count() { awk '$NF == \"10200000.nvdla\" {print $2}' /proc/interrupts; }", "IRQ_HELPER")
+              npu=read_container_file("fast-math.nvdla")
+              print("Original NPU loadable",len(npu),"bytes",hashlib.sha256(npu).hexdigest())
+              cases=[("baseline","fast-math.nvdla",original_cpu)]
+              for endian,tag in ((0,"le"),(1,"be")):
+                  for reverse in (False,True):
+                      label=tag+("_npu_first" if reverse else "_cpu_first")
+                      blob=pack(cpu,npu,endian,reverse)
+                      for offset,field in ((0,"magic"),(3,"version"),(4,"count"),(8,"node"),
+                                           (12,"width"),(20,"mapping"),(38,"section type"),
+                                           (40,"section size"),(78,"name"),(len(blob)-1,"target")):
+                          reject(changed(blob,offset),label+":"+field)
+                      reject(blob[:-1],label+":truncated")
+                      reject(blob+b"\0",label+":trailing")
+                      container=work/(label+".ueec")
+                      container.write_bytes(blob)
+                      cpu2,npu2=extract(container.read_bytes())
+                      assert cpu2==cpu and npu2==npu
+                      exe=work/("cpu-"+label)
+                      exe.write_bytes(cpu2)
+                      exe.chmod(0o700)
+                      filename="npu-"+label+".nvdla"
+                      write_container_file(filename,npu2)
+                      assert read_container_file(filename)==npu
+                      print("PASS UEEC",label,"bytes",len(blob),"overhead",len(blob)-len(cpu)-len(npu),
+                            "SHA256",hashlib.sha256(blob).hexdigest())
+                      cases.append((label,filename,exe))
+              outputs=[]
+              for label,filename,exe in cases:
+                  guest("before=$(irq_count) && test -n \"$before\" && rm -f output.dimg && "
+                        "/mnt/nvdla_runtime --loadable "+filename+" --image seven.pgm && "
+                        "test -s output.dimg && after=$(irq_count) && test -n \"$after\" && "
+                        "echo IRQ_BEFORE=$before IRQ_AFTER=$after && test \"$after\" -gt \"$before\" && "
+                        "wc -c output.dimg && md5sum output.dimg","TRIAL_"+label.upper(),240)
+                  raw=read_container_file("output.dimg")
+                  assert len(raw)==56
+                  assert struct.unpack_from("<4s8I",raw)==(b"DIMG",0,43,1,1,10,32,32,32)
+                  scores=struct.unpack_from("<10e",raw,36)
+                  assert all(math.isfinite(x) and 0<=x<=1 for x in scores)
+                  assert abs(sum(scores)-1)<=0.01
+                  assert scores[7]>max(scores[:7]+scores[8:])
+                  result=work/(label+".dimg")
+                  result.write_bytes(raw)
+                  assert exe.read_bytes()==cpu
+                  cpu_result=subprocess.check_output([str(exe),str(result)],text=True,timeout=10).strip()
+                  assert cpu_result=="CPU verifier: digit=7 fp16=0x3c00",cpu_result
+                  print("TRIAL",label,cpu_result,"scores",scores,"SHA256",hashlib.sha256(raw).hexdigest())
+                  outputs.append(raw)
+              assert len(outputs)==5 and all(x==outputs[0] for x in outputs)
+              print("PASS: 4 heterogeneous CPU+NPU containers, 5 matching inference/CPU checks, 48 negative cases")
+              print("NOTE: CPU ELF executed by host Linux, NPU loadable by guest runtime; no native general UEEC loader claim")
+          finally:
+              try:
+                  os.write(fd, b"\x01x")
+              except OSError:
+                  pass
+              subprocess.run(["docker", "rm", "-f", name], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, timeout=30, check=False)
+              try:
+                  os.kill(pid, signal.SIGTERM)
+              except ProcessLookupError:
+                  pass
+              os.close(fd)
+              os.waitpid(pid, 0)
+          PY
+      - name: Remove temporary fixture directory
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "$NPU_FIXTURES" && "$NPU_FIXTURES" == "$RUNNER_TEMP"/ueec-npu-* ]]; then
+            rm -rf -- "$NPU_FIXTURES"
+          fi
