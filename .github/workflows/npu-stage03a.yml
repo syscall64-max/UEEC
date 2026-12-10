@@ -59,7 +59,7 @@ jobs:
                  "--entrypoint", "/bin/sh", image, "-c",
                  "cd /usr/local/nvdla && mkdir -p ueec-fixtures && cp /fixtures/* ueec-fixtures/ && cat aarch64_nvdla.lua && "
                  "export SC_SIGNAL_WRITE_CHECK=DISABLE && "
-                 "exec aarch64_toplevel -c aarch64_nvdla.lua"]
+                 "exec aarch64_toplevel -c aarch64_nvdla.lua --dmi_disable"]
           pid, fd = pty.fork()
           if pid == 0:
               os.execvp(cmd[0], cmd)
@@ -92,6 +92,7 @@ jobs:
               send(command + " && printf '\\n%s%s\\n' 'UEEC_NPU_' '" + marker + "'")
               expect(rb"(?:^|\n)UEEC_NPU_" + marker.encode() + rb"\r*\n", seconds)
           try:
+              expect(rb"DMI mode disable", 60)
               expect(rb"login:\s*$", 240)
               send("root")
               expect(rb"[Pp]assword:\s*$", 30)
@@ -102,11 +103,11 @@ jobs:
               guest("cd /mnt && insmod drm.ko && insmod opendla_1.ko", "MODULES", 90)
               guest("lsmod && ls -l /dev/dri && dmesg | grep -i 'Initialized nvdla' && "
                     "(test -c /dev/dri/renderD128 || test -c /dev/dri/card0)", "DRIVER_BOUND")
-              guest("cd /mnt/ueec-fixtures && export LD_LIBRARY_PATH=/mnt && test -x /mnt/nvdla_runtime", "RUNTIME_READY")
+              guest("cd /mnt/ueec-fixtures && export LD_LIBRARY_PATH=/mnt && test -x /mnt/nvdla_runtime && cat /proc/interrupts", "RUNTIME_READY")
               for case in ("sdp", "mnist"):
                   guest("rm -f output.dimg && /mnt/nvdla_runtime --loadable " + case +
                         ".nvdla && test -s output.dimg && wc -c output.dimg && md5sum output.dimg && "
-                        "cmp output.dimg " + case + ".golden", case.upper() + "_GOLDEN_MATCH", 420)
+                        "cmp output.dimg " + case + ".golden", case.upper() + "_GOLDEN_MATCH", 180)
                   print("PASS: " + case + " matches pinned upstream golden output")
               print("PASS: 2 independent NVDLA reference workloads")
               print("NOTE: Upstream precompiled loadables, no new compilation or UEEC packaging yet")
