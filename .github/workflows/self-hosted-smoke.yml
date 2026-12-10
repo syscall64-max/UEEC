@@ -30,3 +30,29 @@ jobs:
             if docker info >/dev/null 2>&1; then echo 'DOCKER ACCESS PASS'; else echo 'DOCKER ACCESS UNAVAILABLE'; fi
           fi
           echo 'PASS UEEC self-hosted runner'
+      - name: Inventory cross compilers and emulators
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'CPU threads: '; nproc
+          free -h
+          df -h .
+          for pair in 'x86:gcc:qemu-i386' 'x86-64:gcc:qemu-x86_64' 'ARM32:arm-linux-gnueabihf-gcc:qemu-arm' 'AArch64:aarch64-linux-gnu-gcc:qemu-aarch64' 'RISCV32:riscv32-linux-gnu-gcc:qemu-riscv32' 'RISCV64:riscv64-linux-gnu-gcc:qemu-riscv64' 'PPC32:powerpc-linux-gnu-gcc:qemu-ppc' 'PPC64:powerpc64-linux-gnu-gcc:qemu-ppc64' 'SPARC32:sparc-linux-gnu-gcc:qemu-sparc' 'SPARC64:sparc64-linux-gnu-gcc:qemu-sparc64' 'LoongArch64:loongarch64-linux-gnu-gcc:qemu-loongarch64' 's390x:s390x-linux-gnu-gcc:qemu-s390x' 'AVR:avr-gcc:simavr'; do
+            IFS=: read -r arch cc emu <<< "$pair"
+            for tool in "$cc" "$emu"; do
+              if command -v "$tool" >/dev/null; then echo "FOUND $arch $tool"; else echo "MISSING $arch $tool"; fi
+            done
+          done
+          gcc --version | head -n 1
+          python3 --version
+          docker --version
+          echo 'PASS inventory (availability only)'
+      - name: Native C execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s\n' '#include <stdio.h>' 'int main(void) { puts("PASS native C"); return 0; }' > "$tmp/test.c"
+          gcc -Wall -Wextra -Werror "$tmp/test.c" -o "$tmp/test"
+          "$tmp/test"
