@@ -40,6 +40,9 @@ jobs:
           test "$(wc -c < mnist.nvdla)" -eq 878528
           printf '%s\n' 'af1e15b9d5615c8d938ba2e35425131e  sdp.golden' '461f65114fb0c2db90fa03d9b929aeac  mnist.golden' | md5sum -c -
           sha256sum *
+          # Only public upstream fixtures; permit traversal by the restricted container.
+          chmod 0755 "$dir"
+          chmod 0644 "$dir"/sdp.nvdla "$dir"/mnist.nvdla "$dir"/sdp.golden "$dir"/mnist.golden
       - name: Boot guest and execute NVDLA reference workloads
         shell: bash
         run: |
