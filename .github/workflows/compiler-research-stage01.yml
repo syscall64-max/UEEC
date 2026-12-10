@@ -57,3 +57,53 @@ jobs:
           printf '\n--- O2 assembly ---\n'
           cat optimized.s
           echo 'STAGE 01 PASS'
+  driver:
+    name: GCC Research Stage 02 - Driver
+    needs: environment
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 10
+    steps:
+      - name: Inspect driver stages and error propagation
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          test "$RUNNER_NAME" = UEEC
+          d="$(mktemp -d)"
+          trap 'rm -rf -- "$d"' EXIT
+          cd "$d"
+          printf 'int main(void) { return 0; }\n' > probe.c
+          for mode in E S c full; do
+            args=()
+            if [[ "$mode" != full ]]; then args+=("-$mode"); fi
+            gcc -### "${args[@]}" probe.c -o "out-$mode" 2>"$mode.trace"
+            echo "--- $mode ---"
+            cat "$mode.trace"
+            test ! -e "out-$mode"
+          done
+          grep -q 'cc1' E.trace
+          grep -q 'cc1' S.trace
+          grep -q 'cc1' c.trace
+          grep -q 'cc1' full.trace
+          grep -Eq '(^|[ /"])as([ "[:space:]]|$)' c.trace
+          grep -Eq '(^|[ /"])as([ "[:space:]]|$)' full.trace
+          grep -Eq 'collect2|[ /"]ld[ "[:space:]]' full.trace
+          ! grep -Eq '(^|[ /"])as([ "[:space:]]|$)|collect2' E.trace
+          ! grep -Eq '(^|[ /"])as([ "[:space:]]|$)|collect2' S.trace
+          ! grep -q 'collect2' c.trace
+          gcc -dumpspecs > specs.txt
+          for spec in cc1 asm link; do grep -Fx "*$spec:" specs.txt; done
+          gcc -print-search-dirs
+          gcc -save-temps=obj probe.c -o probe
+          test -s probe.i && test -s probe.s && test -s probe.o
+          ./probe
+          printf 'int main(void) { invalid syntax; }\n' > invalid.c
+          if gcc invalid.c -o invalid 2>error.log; then exit 1; fi
+          test ! -e invalid
+          grep -q 'error:' error.log
+          printf 'extern void missing(void); int main(void) { missing(); }\n' > missing.c
+          gcc -c missing.c -o missing.o
+          if gcc missing.o -o missing 2>link-error.log; then exit 1; fi
+          test ! -e missing
+          grep -q 'undefined reference' link-error.log
+          echo 'STAGE 02 PASS'
