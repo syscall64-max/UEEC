@@ -9,7 +9,9 @@ jobs:
   native:
     runs-on: self-hosted
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - run: make -C 24_vcpu test
   cross:
     runs-on: ubuntu-24.04
@@ -26,6 +28,47 @@ jobs:
           - {arch: sparc64, cc: sparc64-linux-gnu-gcc, pkg: gcc-sparc64-linux-gnu, qemu: qemu-sparc64}
           - {arch: s390x, cc: s390x-linux-gnu-gcc, pkg: gcc-s390x-linux-gnu, qemu: qemu-s390x}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y qemu-user ${{ matrix.pkg }}
       - run: make -C 24_vcpu test CC=${{ matrix.cc }} RUNNER=${{ matrix.qemu }}
+  remaining:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [riscv32, sparc32, loongarch64]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: SPARC32
+        if: matrix.arch == 'sparc32'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user gcc-sparc64-linux-gnu gcc-13-multilib-sparc64-linux-gnu libc6-dev-sparc-sparc64-cross
+          make -C 24_vcpu all CC='sparc64-linux-gnu-gcc -m32'
+          readelf -h 24_vcpu/build/vcpu | grep -E 'Class:.*ELF32'
+          make -C 24_vcpu test RUNNER=qemu-sparc32plus
+      - name: LoongArch64
+        if: matrix.arch == 'loongarch64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user gcc-14-loongarch64-linux-gnu libc6-dev-loong64-cross
+          make -C 24_vcpu all CC=loongarch64-linux-gnu-gcc-14
+          readelf -h 24_vcpu/build/vcpu | grep -i loongarch
+          make -C 24_vcpu test RUNNER=qemu-loongarch64
+      - name: RV32 toolchain
+        if: matrix.arch == 'riscv32'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/hostedtoolcache
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends autoconf automake autotools-dev bc bison build-essential cmake curl flex gawk git gperf expect libexpat1-dev libglib2.0-dev libgmp-dev libmpc-dev libmpfr-dev libncurses-dev libtool libzstd-dev meson ninja-build patchutils python3 python3-tomli qemu-user nasm texinfo libssl-dev openssl zlib1g-dev
+          sudo install -d -o "$(id -un)" -g "$(id -gn)" /opt/riscv32
+          bash scripts/build-riscv32-toolchain.sh
+          make -C 24_vcpu all CC=/opt/riscv32/bin/riscv32-unknown-linux-gnu-gcc
+          readelf -h 24_vcpu/build/vcpu | grep -E 'Class:.*ELF32'
+          readelf -h 24_vcpu/build/vcpu | grep -E 'Machine:.*RISC-V'
+          make -C 24_vcpu test RUNNER=qemu-riscv32
