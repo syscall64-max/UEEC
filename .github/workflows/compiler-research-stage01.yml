@@ -85,17 +85,20 @@ jobs:
           grep -q 'cc1' S.trace
           grep -q 'cc1' c.trace
           grep -q 'cc1' full.trace
-          grep -Eq '(^|[ /"])as([ "[:space:]]|$)' c.trace
-          grep -Eq '(^|[ /"])as([ "[:space:]]|$)' full.trace
+          grep -Eq '^[[:space:]]+([^[:space:]]*/)?([[:alnum:]_.-]+-)?as([[:space:]]|$)' c.trace
+          grep -Eq '^[[:space:]]+([^[:space:]]*/)?([[:alnum:]_.-]+-)?as([[:space:]]|$)' full.trace
           grep -Eq 'collect2|[ /"]ld[ "[:space:]]' full.trace
-          ! grep -Eq '(^|[ /"])as([ "[:space:]]|$)|collect2' E.trace
-          ! grep -Eq '(^|[ /"])as([ "[:space:]]|$)|collect2' S.trace
-          ! grep -q 'collect2' c.trace
+          for mode in E S; do
+            if grep -Eq '^[[:space:]]+([^[:space:]]*/)?([[:alnum:]_.-]+-)?as([[:space:]]|$)|collect2' "$mode.trace"; then exit 1; fi
+          done
+          if grep -q 'collect2' c.trace; then exit 1; fi
           gcc -dumpspecs > specs.txt
           for spec in cc1 asm link; do grep -Fx "*$spec:" specs.txt; done
           gcc -print-search-dirs
           gcc -save-temps=obj probe.c -o probe
-          test -s probe.i && test -s probe.s && test -s probe.o
+          test -s probe.i
+          test -s probe.s
+          test -s probe.o
           ./probe
           printf 'int main(void) { invalid syntax; }\n' > invalid.c
           if gcc invalid.c -o invalid 2>error.log; then exit 1; fi
