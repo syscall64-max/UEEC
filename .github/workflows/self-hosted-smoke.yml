@@ -1,0 +1,32 @@
+name: UEEC self-hosted smoke
+on:
+  push:
+    branches: [runner-validation]
+    paths: ['.github/workflows/self-hosted-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.repository == 'syscall64-max/UEEC' && github.ref == 'refs/heads/runner-validation'
+    runs-on: self-hosted
+    timeout-minutes: 5
+    steps:
+      - name: Verify Linux x64 and tool availability
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -s)" = Linux
+          test "$(uname -m)" = x86_64
+          printf 'Runner: %s\n' "$RUNNER_NAME"
+          for tool in gcc g++ make python3 git docker cmake qemu-x86_64; do
+            if command -v "$tool" >/dev/null; then
+              printf 'AVAILABLE %s\n' "$tool"
+            else
+              printf 'MISSING %s\n' "$tool"
+            fi
+          done
+          if command -v docker >/dev/null; then
+            if docker info >/dev/null 2>&1; then echo 'DOCKER ACCESS PASS'; else echo 'DOCKER ACCESS UNAVAILABLE'; fi
+          fi
+          echo 'PASS UEEC self-hosted runner'
