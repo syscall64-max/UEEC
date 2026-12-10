@@ -1,6 +1,7 @@
 name: UEEC research CI
 on:
   push:
+    branches-ignore: [npu-stage01]
   pull_request:
   workflow_dispatch:
 permissions:
