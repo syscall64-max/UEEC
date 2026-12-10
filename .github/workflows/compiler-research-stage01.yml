@@ -110,3 +110,69 @@ jobs:
           test ! -e missing
           grep -q 'undefined reference' link-error.log
           echo 'STAGE 02 PASS'
+  preprocessor:
+    name: GCC Research Stage 03 - Preprocessor
+    needs: driver
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 10
+    steps:
+      - name: Verify macro expansion, directives and diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          test "$RUNNER_NAME" = UEEC
+          d="$(mktemp -d)"
+          trap 'rm -rf -- "$d"' EXIT
+          cd "$d"
+          mkdir include
+          cat > include/config.h <<'EOF'
+          #ifndef CONFIG_H
+          #define CONFIG_H
+          #define BASE 40
+          #define ADD(a,b) ((a)+(b))
+          #define CAT_RAW(a,b) a##b
+          #define CAT(a,b) CAT_RAW(a,b)
+          #define STR_RAW(a) #a
+          #define STR(a) STR_RAW(a)
+          #define SUM(...) ADD(__VA_ARGS__)
+          enum { guard_once = 1 };
+          #endif
+          EOF
+          cat > probe.c <<'EOF'
+          #include "config.h"
+          #include "config.h"
+          #if FEATURE == 1
+          int CAT(val,ue) = SUM(BASE,2);
+          #else
+          int value = -1;
+          #endif
+          const char *label = STR(BASE);
+          int main(void) {
+              return !(value == 42 && label[0] == '4' && label[1] == '0' && label[2] == 0 && guard_once == 1);
+          }
+          EOF
+          gcc -std=c17 -Iinclude -DFEATURE=1 -E -P probe.c -o probe.i
+          cat probe.i
+          grep -Eq 'int value = ' probe.i
+          grep -F 'const char *label = "40";' probe.i
+          test "$(grep -c 'enum { guard_once = 1 };' probe.i)" = 1
+          gcc -std=c17 -Wall -Wextra -Werror probe.i -o probe
+          ./probe
+          gcc -std=c17 -Iinclude -DFEATURE=0 -E -P probe.c -o disabled.i
+          grep -F 'int value = -1;' disabled.i
+          gcc -Iinclude -DFEATURE=1 -M probe.c > deps.txt
+          cat deps.txt
+          grep -F 'include/config.h' deps.txt
+          gcc -Iinclude -DFEATURE=1 -dM -E probe.c > macros.txt
+          grep -Fx '#define BASE 40' macros.txt
+          grep -Fx '#define FEATURE 1' macros.txt
+          gcc -Iinclude -DFEATURE=1 -UFEATURE -dM -E probe.c > undef.txt
+          if grep -q '^#define FEATURE ' undef.txt; then exit 1; fi
+          printf '#error intentional_preprocessor_failure\n' > invalid.c
+          if gcc -E invalid.c -o invalid.i 2>error.log; then exit 1; fi
+          grep -F 'intentional_preprocessor_failure' error.log
+          printf '#include "missing_ueec_header.h"\n' > missing.c
+          if gcc -E missing.c -o missing.i 2>missing.log; then exit 1; fi
+          grep -F 'missing_ueec_header.h' missing.log
+          echo 'STAGE 03 PASS'
