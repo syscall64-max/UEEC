@@ -176,3 +176,107 @@ jobs:
           if gcc -E missing.c -o missing.i 2>missing.log; then exit 1; fi
           grep -F 'missing_ueec_header.h' missing.log
           echo 'STAGE 03 PASS'
+  lexer:
+    name: GCC Research Stage 04.1 - Lexer
+    needs: preprocessor
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 10
+    steps:
+      - name: GCC lexical behavior and independent C lexer prototype
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          test "$RUNNER_NAME" = UEEC
+          d="$(mktemp -d)"
+          trap 'rm -rf -- "$d"' EXIT
+          cd "$d"
+          cat > probe.c <<'EOF'
+          int main(void) {
+              int value = 0x2a;
+              /* ignored tokens: @ ! */
+              return !(value==42 && "a\"b"[1]=='"');
+          }
+          EOF
+          gcc -std=c17 -pedantic-errors -Wall -Wextra -Werror probe.c -o probe
+          ./probe
+          gcc -E -P probe.c > probe.i
+          if grep -Fq 'ignored tokens' probe.i; then exit 1; fi
+          printf 'int x = @;\n' > bad.c
+          if gcc -std=c17 -fsyntax-only bad.c 2>bad.log; then exit 1; fi
+          grep -F 'stray' bad.log
+          printf '/* unterminated\n' > bad.c
+          if gcc -E bad.c 2>bad.log; then exit 1; fi
+          grep -F 'unterminated comment' bad.log
+          cat > lexer.c <<'EOF'
+          #include <ctype.h>
+          #include <stdio.h>
+          #include <string.h>
+          static int lex(const char *p) {
+              while (*p) {
+                  const char *s = p;
+                  const char *kind = NULL;
+                  if (isspace((unsigned char)*p)) { ++p; continue; }
+                  if (p[0]=='/' && p[1]=='/') {
+                      while (*p && *p!='\n') ++p;
+                      continue;
+                  }
+                  if (p[0]=='/' && p[1]=='*') {
+                      const char *end = strstr(p+2,"*/");
+                      if (!end) return 1;
+                      p=end+2; continue;
+                  }
+                  if (isalpha((unsigned char)*p) || *p=='_') {
+                      do { ++p; } while (isalnum((unsigned char)*p) || *p=='_');
+                      kind = (p-s==3 && !memcmp(s,"int",3)) ? "KW" : "ID";
+                  } else if (isdigit((unsigned char)*p)) {
+                      do { ++p; } while (isdigit((unsigned char)*p));
+                      kind="NUM";
+                  } else if (*p=='"') {
+                      ++p;
+                      while (*p && *p!='"' && *p!='\n') {
+                          if (*p=='\\') {
+                              ++p;
+                              if (!*p || *p=='\n') return 1;
+                          }
+                          ++p;
+                      }
+                      if (*p!='"') return 1;
+                      ++p; kind="STR";
+                  } else if (!strncmp(p,"==",2) || !strncmp(p,"!=",2) ||
+                             !strncmp(p,"&&",2) || !strncmp(p,"||",2)) {
+                      p+=2; kind="OP";
+                  } else if (strchr("=+-*/!;(),{}",*p)) {
+                      ++p; kind="OP";
+                  } else return 1;
+                  printf("%s:%.*s\n",kind,(int)(p-s),s);
+              }
+              puts("EOF");
+              return 0;
+          }
+          int main(int argc,char **argv) {
+              return argc==2 ? lex(argv[1]) : 2;
+          }
+          EOF
+          gcc -std=c17 -Wall -Wextra -Werror -pedantic lexer.c -o lexer
+          ./lexer 'int a_1=42; /* ignored */ a_1==42 && "a\"b"' > actual
+          cat > expected <<'TOKENS'
+          KW:int
+          ID:a_1
+          OP:=
+          NUM:42
+          OP:;
+          ID:a_1
+          OP:==
+          NUM:42
+          OP:&&
+          STR:"a\"b"
+          EOF
+          TOKENS
+          diff -u expected actual
+          test "$(./lexer '')" = EOF
+          test "$(./lexer '// ignored')" = EOF
+          for input in '@' '/*' '"bad' '"bad\'; do
+              if ./lexer "$input"; then exit 1; fi
+          done
+          echo 'STAGE 04.1 PASS'
