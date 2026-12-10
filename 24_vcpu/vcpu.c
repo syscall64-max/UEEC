@@ -15,25 +15,27 @@ static int run(const uint8_t *f,size_t n,int layout){
     Reader r={f,n,0,0,0}; if(n<8||memcmp(f,"_GM",3))return fail();
     r.i=3;unsigned v=(unsigned)get(&r,1);r.be=(int)(v>>7);if((v&127)!=1||get(&r,2)!=1||get(&r,2)!=1)return fail();
     uint32_t node=(uint32_t)get(&r,4);unsigned fmt=(unsigned)get(&r,2);
-    uint32_t expected=(1u<<2)|(1u<<3)|(1u<<5)|((uint32_t)UEEC_MACHINE_TYPE_VM<<7)|(3u<<27);
+    unsigned sections=(node>>27)&31u; int writing=sections==4;
+    uint32_t expected=(1u<<2)|(1u<<3)|(1u<<5)|((uint32_t)UEEC_MACHINE_TYPE_VM<<7)|((writing?4u:3u)<<27);
     if((node&~1u)!=expected||fmt>2)return fail();
-    for(unsigned i=1;i<=3;i++)if(get(&r,2)!=0||get(&r,4)!=i)return fail();
-    unsigned w=2u<<fmt;uint64_t s[4],d[4];unsigned types[]={UEEC_SECTION_HEADER,UEEC_SECTION_CODE,UEEC_SECTION_STACK,UEEC_SECTION_METADATA};
-    for(unsigned i=0;i<4;i++){if(get(&r,2)!=types[i])return fail();s[i]=get(&r,w);d[i]=get(&r,w);if(d[i]>s[i]||s[i]>n)return fail();}
-    unsigned len=(unsigned)get(&r,1);if(get(&r,2)!=0||len!=4||r.bad||r.n-r.i<len||memcmp(f+r.i,"exit",4))return fail();r.i+=len;
-    if(s[0]!=r.i||d[0]!=s[0]||s[1]!=d[1]||s[1]>64||s[2]!=4096||d[2]!=0||s[3]!=29||d[3]!=29)return fail();
-    size_t off[4]={0};for(unsigned i=1;i<4;i++){if(s[i-1]>n-off[i-1])return fail();off[i]=off[i-1]+(size_t)s[i-1];}if(s[3]!=n-off[3])return fail();
+    for(unsigned i=1;i<=sections;i++)if(get(&r,2)!=0||get(&r,4)!=i)return fail();
+    unsigned w=2u<<fmt;uint64_t s[5]={0},d[5]={0};unsigned types[]={UEEC_SECTION_HEADER,UEEC_SECTION_CODE,UEEC_SECTION_STACK,UEEC_SECTION_METADATA,UEEC_SECTION_CONSTANT_DATA};
+    for(unsigned i=0;i<=sections;i++){if(get(&r,2)!=types[i])return fail();s[i]=get(&r,w);d[i]=get(&r,w);if(d[i]>s[i]||s[i]>n)return fail();}
+    unsigned len=(unsigned)get(&r,1);if(get(&r,2)!=0||len!=4||r.bad||r.n-r.i<len||memcmp(f+r.i,writing?"wrte":"exit",4))return fail();r.i+=len;
+    if(s[0]!=r.i||d[0]!=s[0]||s[1]!=d[1]||s[1]>128||s[2]!=4096||d[2]!=0||s[3]!=29||d[3]!=29)return fail();
+    if(writing && (s[4]!=d[4]||s[4]>1024))return fail();
+    size_t off[5]={0};for(unsigned i=1;i<=sections;i++){if(s[i-1]>n-off[i-1])return fail();off[i]=off[i-1]+(size_t)s[i-1];}if(s[sections]!=n-off[sections])return fail();
     Reader m={f+off[3],29,0,r.be,0};
-    if(get(&m,2)!=0||get(&m,2)!=1||get(&m,2)!=1||get(&m,2)!=0||get(&m,2)!=0x400||get(&m,2)!=0||get(&m,2)!=0||get(&m,2)!=0||get(&m,2)!=11||get(&m,1)!=1||get(&m,1)!=0||get(&m,8)!=0)return fail();
+    if(get(&m,2)!=0||get(&m,2)!=1||get(&m,2)!=1||get(&m,2)!=0||get(&m,2)!=0x400||get(&m,2)!=0||get(&m,2)!=0||get(&m,2)!=0||get(&m,2)!=11||get(&m,1)!=1||get(&m,1)!=(unsigned)writing||get(&m,8)!=0)return fail();
     unsigned bits=(unsigned)get(&m,1);if(m.bad||(bits!=16&&bits!=32&&bits!=64))return fail();
     for(size_t i=0;i<4096;i++)if(f[off[2]+i])return fail();
-    uint8_t *h=NULL,*c=NULL,*st=NULL,*block=NULL;size_t hs=(size_t)s[0],cs=(size_t)s[1];
-    if(layout==0){block=calloc(1,hs+cs+4096);if(block){h=block;c=h+hs;st=c+cs;}}
-    else if(layout==1){h=malloc(hs);c=malloc(cs?cs:1);st=calloc(1,4096);}
-    else{h=malloc(hs);block=calloc(1,cs+4096);if(block){c=block;st=c+cs;}}
+    uint8_t *h=NULL,*c=NULL,*st=NULL,*data=NULL,*block=NULL;size_t hs=(size_t)s[0],cs=(size_t)s[1],ds=(size_t)s[4];
+    if(layout==0){block=calloc(1,hs+cs+4096+ds);if(block){h=block;c=h+hs;st=c+cs;data=st+4096;}}
+    else if(layout==1){h=malloc(hs);c=malloc(cs?cs:1);st=calloc(1,4096);if(writing)data=malloc(ds?ds:1);}
+    else{h=malloc(hs);block=calloc(1,cs+4096+ds);if(block){c=block;st=c+cs;data=st+4096;}}
     int rc=125;
-    if(!h||!c||!st)goto out;
-    memcpy(h,f,hs);memcpy(c,f+off[1],cs);
+    if(!h||!c||!st||(writing&&!data))goto out;
+    memcpy(h,f,hs);memcpy(c,f+off[1],cs);if(writing)memcpy(data,f+off[4],ds);
     Reader b={c,cs,0,(int)(node&1),0};Ins ins[32];size_t count=0;
     while(b.i<b.n){
         if(count==32)goto out;
@@ -44,12 +46,31 @@ static int run(const uint8_t *f,size_t n,int layout){
         if(b.bad)goto out;
         ins[count++]=x;
     }
-    if(count!=2||ins[0].op!=0x100||ins[1].op!=0x200||ins[1].a!=0||ins[1].b!=1)goto out;
-    size_t sp=4096;st[--sp]=(uint8_t)ins[0].a;
-    rc=st[sp];sp++;if(sp!=4096)rc=125;
+    /* Validate the complete narrow program before any output. */
+    size_t e=writing?4:0;
+    if(count!=e+2||ins[e].op!=0x100||ins[e+1].op!=0x200||ins[e+1].a!=0||ins[e+1].b!=1)goto out;
+    size_t sp=4096;
+    if(writing){
+        unsigned aw=bits/8, push=bits==16?0x101:bits==32?0x102:0x103;
+        if(ins[0].op!=push||ins[1].op!=push||ins[2].op!=0x100||ins[2].a!=1||
+           ins[3].op!=0x200||ins[3].a!=1||ins[3].b!=2*aw+1)goto out;
+        /* Push length, virtual address, stdout descriptor; decode guest-endian stack. */
+        for(unsigned i=0;i<3;i++){
+            unsigned width=i==2?1:aw;
+            sp-=width;
+            for(unsigned j=0;j<width;j++)st[sp+j]=(uint8_t)(ins[i].a>>(8*(b.be?width-1-j:j)));
+        }
+        Reader args={st+sp,4096-sp,0,b.be,0};
+        uint64_t fd=get(&args,1),addr=get(&args,aw),len=get(&args,aw);
+        if(args.bad||fd!=1||addr<0x3000||addr-0x3000>ds||len>ds-(addr-0x3000))goto out;
+        if(fwrite(data+(size_t)(addr-0x3000),1,(size_t)len,stdout)!=(size_t)len||fflush(stdout))goto out;
+        sp+=(size_t)ins[3].b;
+    }
+    st[--sp]=(uint8_t)ins[e].a;
+    rc=st[sp++];if(sp!=4096)rc=125;
     else fprintf(stderr,"vCPU: exit %d\n",rc);
 out:
-    if(layout==0)free(block);else if(layout==1){free(h);free(c);free(st);}else{free(h);free(block);}
+    if(layout==0)free(block);else if(layout==1){free(h);free(c);free(st);free(data);}else{free(h);free(block);}
     return rc==125?125:rc;
 }
 int main(int argc,char **argv){

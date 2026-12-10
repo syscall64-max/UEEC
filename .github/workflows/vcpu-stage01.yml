@@ -1,6 +1,8 @@
-name: vCPU Stage 01 (local only)
+name: vCPU Stage 02 WRITE (local only)
 on:
   workflow_dispatch:
+  push:
+    branches: [vcpu-stage01]
 permissions:
   contents: read
 concurrency:
