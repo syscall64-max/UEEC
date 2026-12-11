@@ -168,7 +168,13 @@ jobs:
                   verify(refs[tag],digit)
               # The baseline compiler product is removed before the memory trials.
               guest("rm -f fast-math.nvdla output.dimg && test -z \"$(find . -name '*.nvdla')\" && ifconfig lo 127.0.0.1 up && chmod +x memory-client","MEMORY_READY")
+              # The old server binds without SO_REUSEADDR. Inspect guest TCP state
+              # and wait until the local port is free, including TIME_WAIT.
               for tag,digit in (("le",7),("be",1)):
+                  guest("cat /proc/net/tcp", "TCP_BEFORE_"+tag.upper())
+                  guest("(i=0; while awk 'NR>1 && $2 ~ /:1A0A$/ {busy=1} END {exit !busy}' /proc/net/tcp; do "
+                        "i=$((i+1)); test \"$i\" -lt 125 || exit 1; sleep 1; done; "
+                        "echo PORT_6666_FREE_AFTER=$i; cat /proc/net/tcp)", "PORT_FREE_"+tag.upper(),160)
                   command=("("+"rm -f direct.dimg server.log; before=$(irq_count); "
                            "/mnt/nvdla_runtime -s >server.log 2>&1 & server=$!; "
                            "./memory-client model-"+tag+".ueec direct.dimg; rc=$?; "
@@ -177,7 +183,11 @@ jobs:
                            "after=$(irq_count); echo IRQ_BEFORE=$before IRQ_AFTER=$after; "
                            "test \"$rc\" -eq 0 && test \"$srv\" -eq 0 && test \"$after\" -gt \"$before\" && "
                            "test -s direct.dimg && test -z \"$(find . -name '*.nvdla')\")")
-                  guest(command,"MEMORY_"+tag.upper(),300)
+                  # Report the actual exit status instead of timing out when a
+                  # command has already failed. Marker is assembled by printf.
+                  send(command+"; rc=$?; printf '\\n%s%s:%s\\n' 'UEEC_NPU_' 'MEMORY_"+tag.upper()+"' \"$rc\"")
+                  marker=expect(rb"(?:^|\n)UEEC_NPU_MEMORY_"+tag.upper().encode()+rb":[0-9]+\r*\n",300)
+                  assert marker.rstrip().endswith(b":0"),marker
                   raw=read_container_file("direct.dimg")
                   verify(raw,digit)
                   assert raw==refs[tag],("server vs baseline",tag)
