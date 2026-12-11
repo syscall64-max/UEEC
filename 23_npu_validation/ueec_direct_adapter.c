@@ -75,17 +75,15 @@ bool ueec_load(void *self,unsigned char *original,int instance) {
      * Only the known locally generated test files are supplied by the harness.
      */
     if(memcmp(original,mapping,mapped_size)) return bad("CLI buffer mismatch");
-    void *handle=dlopen("libnvdla_runtime.so",RTLD_NOW|RTLD_NOLOAD);
-    if(!handle) return bad("runtime handle");
-    load_fn real=(load_fn)dlsym(handle,"_ZN5nvdla4priv7Runtime4loadEPhi");
-    if(!real||real==ueec_load) { dlclose(handle); return bad("runtime symbol"); }
+    /* Resolve the next definition without reopening an already loaded DSO. */
+    load_fn real=(load_fn)dlsym(RTLD_NEXT,"_ZN5nvdla4priv7Runtime4loadEPhi");
+    if(!real||real==ueec_load) return bad("runtime symbol");
     printf("UEEC_DIRECT_LOAD endian=%s offset=%u bytes=%u map=%p code=%p original=%p\n",
            be?"BE":"LE",sizes[0],sizes[1],(void *)mapping,(void *)code,(void *)original);
     fflush(stdout);
     bool ok=real(self,code,instance);
     printf("UEEC_DIRECT_LOAD_RETURN=%d\n",ok?1:0);
     fflush(stdout);
-    dlclose(handle);
     /* Keep mapping alive through submit/unload; kernel frees it at exit. */
     return ok;
 }
