@@ -1,0 +1,220 @@
+name: NPU Stage 10C - same-process mapped CODE API (local only)
+on:
+  push:
+    branches: [npu-stage01]
+    paths:
+      - '.github/workflows/npu-stage10c.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ueec-local-npu
+  cancel-in-progress: false
+jobs:
+  local:
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 30
+    env:
+      NVDLA_IMAGE: nvdla/vp@sha256:3c6e810dcc0ebf3321c01c47828a8bbf51cf12c515618d9176130f8f93d5d874
+    steps:
+      - name: Verify dedicated runner and pinned local image
+        shell: bash
+        run: |
+          set -eu
+          test "$RUNNER_NAME" = UEEC
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          docker image inspect "$NVDLA_IMAGE" --format '{{.Id}} {{.Architecture}}'
+      - name: Checkout experimental direct adapter
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download pinned MNIST model and input
+        shell: bash
+        run: |
+          set -eu
+          dir=$(mktemp -d "$RUNNER_TEMP/ueec-npu-XXXXXX")
+          echo "NPU_FIXTURES=$dir" >> "$GITHUB_ENV"
+          base=https://raw.githubusercontent.com/minos-computing/minos-computing.github.io/4d58e449e51afc180b4c7556717fdb1874d58539/tutorials/ppopp21/code/40%20nvdla/mnist
+          curl -fLsS --retry 2 --max-time 90 "$base/mnist.prototxt" -o "$dir/mnist.prototxt"
+          curl -fLsS --retry 2 --max-time 90 "$base/mnist.caffemodel" -o "$dir/mnist.caffemodel"
+          curl -fLsS --retry 2 --max-time 90 https://raw.githubusercontent.com/nvdla/sw/79538ba1b52b040a4a4645f630e457fa01839e90/regression/images/digits/seven.pgm -o "$dir/seven.pgm"
+          curl -fLsS --retry 2 --max-time 90 https://raw.githubusercontent.com/nvdla/sw/79538ba1b52b040a4a4645f630e457fa01839e90/regression/images/digits/one.pgm -o "$dir/one.pgm"
+          cd "$dir"
+          test "$(wc -c < one.pgm)" -eq 797
+          test "$(wc -c < mnist.prototxt)" -eq 1806
+          test "$(wc -c < mnist.caffemodel)" -eq 1725135
+          test "$(wc -c < seven.pgm)" -eq 797
+          sha256sum *
+          chmod 0755 "$dir"
+          chmod 0644 "$dir"/mnist.prototxt "$dir"/mnist.caffemodel "$dir"/seven.pgm "$dir"/one.pgm
+      - name: Build AArch64 ABI adapter on local host
+        shell: bash
+        run: |
+          set -eu
+          aarch64-linux-gnu-gcc -std=gnu11 -O2 -Wall -Wextra -Werror -fPIC -shared \
+            -nostdlib -fno-builtin -fno-stack-protector -march=armv8-a \
+            -Wl,-z,now -Wl,-z,relro \
+            "$GITHUB_WORKSPACE/23_npu_validation/ueec_direct_adapter.c" -o "$NPU_FIXTURES/direct-adapter.so"
+          chmod 0644 "$NPU_FIXTURES/direct-adapter.so"
+          readelf -h "$NPU_FIXTURES/direct-adapter.so"
+          readelf -d "$NPU_FIXTURES/direct-adapter.so"
+          nm -D "$NPU_FIXTURES/direct-adapter.so"
+          nm -D --defined-only "$NPU_FIXTURES/direct-adapter.so" | grep -F '_ZN5nvdla4priv7Runtime4loadEPhi'
+      - name: Compile and compare same-process mapped CODE inference
+        shell: bash
+        run: |
+          set -eu
+          python3 -u - <<'PY'
+          import hashlib, math, os, pty, re, select, signal, struct, subprocess, sys, time
+          image = os.environ["NVDLA_IMAGE"]
+          name = "ueec-npu-inference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
+          cmd = ["docker", "run", "--rm", "--pull", "never", "--name", name,
+                 "-it", "--network", "none", "--cap-drop", "ALL",
+                 "--security-opt", "no-new-privileges", "--memory", "4g",
+                 "--cpus", "2", "--pids-limit", "256",
+                 "--mount", "type=bind,source=" + os.environ["NPU_FIXTURES"] + ",target=/fixtures,readonly",
+                 "--entrypoint", "/bin/sh", image, "-c",
+                 "set -e; cd /usr/local/nvdla && mkdir -p ueec-fixtures && cp /fixtures/* ueec-fixtures/ && "
+                 "cd ueec-fixtures && export LD_LIBRARY_PATH=/usr/local/nvdla && "
+                 "../nvdla_compiler --prototxt mnist.prototxt --caffemodel mnist.caffemodel "
+                 "--profile fast-math --cprecision fp16 --configtarget nv_full -o . && "
+                 "test -s fast-math.nvdla && sha256sum fast-math.nvdla && "
+                 "printf '\\n%s\\n' UEEC_COMPILE_OK && cd .. && "
+                 "export SC_SIGNAL_WRITE_CHECK=DISABLE && "
+                 "exec aarch64_toplevel -c aarch64_nvdla.lua"]
+          pid, fd = pty.fork()
+          if pid == 0:
+              os.execvp(cmd[0], cmd)
+          buf = b""
+          def expect(pattern, seconds):
+              global buf
+              deadline = time.monotonic() + seconds
+              while time.monotonic() < deadline:
+                  match = re.search(pattern, buf, re.M)
+                  if match:
+                      buf = buf[match.end():]
+                      return match.group()
+                  if not select.select([fd], [], [], 1)[0]:
+                      continue
+                  try:
+                      data = os.read(fd, 65536)
+                  except OSError as exc:
+                      raise RuntimeError("Simulator exited before expected marker") from exc
+                  if not data:
+                      raise RuntimeError("Simulator closed terminal")
+                  sys.stdout.buffer.write(data)
+                  sys.stdout.buffer.flush()
+                  buf = (buf + data)[-262144:]
+              raise TimeoutError("Missing marker: " + repr(pattern) + "; terminal tail: " + repr(buf[-1600:]))
+          def send(line):
+              os.write(fd, line.encode() + b"\r")
+          def guest(command, marker, seconds=60):
+              # printf constructs the marker only on successful execution;
+              # the terminal echo cannot itself satisfy the anchored regex.
+              send(command + " && printf '\\n%s%s\\n' 'UEEC_NPU_' '" + marker + "'")
+              expect(rb"(?:^|\n)UEEC_NPU_" + marker.encode() + rb"\r*\n", seconds)
+          # Single NPU node; CODE is opaque; RESOURCE contains one input image.
+          # This is memory transport via a guest-local server, not zero-copy.
+          TARGET=b"NVIDIA:NVDLA:nv_full:fp16:loadable"
+          def pack(code,img,endian):
+              e="<" if endian==0 else ">"
+              md=struct.pack(e+"9H",0,1,1,0,0x500,0,0,0,len(TARGET))+TARGET
+              prefix=b"_GM"+bytes([1|(endian<<7)])+struct.pack(e+"HHIH",1,1,(3<<27)|(5<<7),1)
+              prefix+=b"".join(struct.pack(e+"HI",0,j) for j in (1,2,3))
+              names=b"\x05\x00\x00mnist"
+              h=len(prefix)+40+len(names)
+              assert h==80
+              sh=b"".join(struct.pack(e+"HII",t,n,n) for t,n in
+                            ((0,h),(1,len(code)),(13,len(md)),(12,len(img))))
+              return prefix+sh+names+code+md+img
+          def read_container_file(filename):
+              return subprocess.check_output(["docker","exec",name,"cat",
+                      "/usr/local/nvdla/ueec-fixtures/"+filename],timeout=30)
+          def write_container_file(filename, data):
+              subprocess.run(["docker","exec","-i",name,"sh","-c",
+                      "cat > /usr/local/nvdla/ueec-fixtures/"+filename],
+                      input=data,check=True,timeout=30)
+          try:
+              expect(rb"(?:^|\n)UEEC_COMPILE_OK\r*\n", 300)
+              expect(rb"DMI mode enable", 60)
+              expect(rb"login:\s*$", 240)
+              send("root")
+              expect(rb"[Pp]assword:\s*$", 30)
+              send("nvdla")
+              expect(rb"(?:^|\n)[^\r\n]*#\s*$", 30)
+              guest("test \"$(uname -m)\" = aarch64 && uname -a", "GUEST_BOOT")
+              guest("mount -t 9p -o trans=virtio r /mnt && test -s /mnt/opendla_1.ko", "MOUNT")
+              guest("cd /mnt && insmod drm.ko && insmod opendla_1.ko", "MODULES", 90)
+              guest("lsmod && ls -l /dev/dri && dmesg | grep -i 'Initialized nvdla' && "
+                    "(test -c /dev/dri/renderD128 || test -c /dev/dri/card0)", "DRIVER_BOUND")
+              guest("cd /mnt/ueec-fixtures && export LD_LIBRARY_PATH=/mnt && test -x /mnt/nvdla_runtime && cat /proc/interrupts", "RUNTIME_READY")
+              # Match the manually successful scenario, including its input image.
+              # Each trial must cause a fresh NVDLA interrupt and a fresh output.
+              guest("irq_count() { awk '$NF == \"10200000.nvdla\" {print $2}' /proc/interrupts; }", "IRQ_HELPER")
+              code=read_container_file("fast-math.nvdla")
+              assert len(code)==876880
+              refs={}
+              def verify(raw,digit):
+                  assert len(raw)==56 and struct.unpack_from("<4s8I",raw)==(b"DIMG",0,43,1,1,10,32,32,32)
+                  scores=struct.unpack_from("<10e",raw,36)
+                  assert all(math.isfinite(x) and 0<=x<=1 for x in scores)
+                  assert abs(sum(scores)-1)<=0.01
+                  assert scores[digit]>max(scores[:digit]+scores[digit+1:]),scores
+                  print("SCORES",digit,scores,"SHA256",hashlib.sha256(raw).hexdigest())
+              for tag,digit,imgname,endian in (("le",7,"seven.pgm",0),("be",1,"one.pgm",1)):
+                  img=read_container_file(imgname)
+                  blob=pack(code,img,endian)
+                  write_container_file("model-"+tag+".ueec",blob)
+                  assert read_container_file("model-"+tag+".ueec")==blob
+                  guest("before=$(irq_count) && rm -f output.dimg && /mnt/nvdla_runtime --loadable fast-math.nvdla --image "+imgname+
+                        " && test -s output.dimg && after=$(irq_count) && test \"$after\" -gt \"$before\"","BASELINE_"+tag.upper(),240)
+                  refs[tag]=read_container_file("output.dimg")
+                  verify(refs[tag],digit)
+              guest("rm -f fast-math.nvdla output.dimg && test -z \"$(find . -name '*.nvdla')\" && test -s direct-adapter.so && test -e /lib/libdl.so.2","DIRECT_READY")
+              for tag,digit,imgname in (("le",7,"seven.pgm"),("be",1,"one.pgm")):
+                  # CLI loads the full UEEC file; the adapter maps the same file
+                  # and supplies its CODE address to the real Runtime::load.
+                  # Original CLI still performs preprocessing and submission.
+                  command=("("+"rm -f output.dimg direct.log; before=$(irq_count); "
+                           "UEEC_DIRECT_CONTAINER=model-"+tag+".ueec LD_PRELOAD=/lib/libdl.so.2:./direct-adapter.so "
+                           "/mnt/nvdla_runtime --loadable model-"+tag+".ueec --image "+imgname+
+                           " >direct.log 2>&1; rc=$?; cat direct.log; "
+                           "after=$(irq_count); echo IRQ_BEFORE=$before IRQ_AFTER=$after; "
+                           "test \"$rc\" -eq 0 && grep -q '^UEEC_DIRECT_LOAD endian="+tag.upper()+" offset=80 bytes=876880 ' direct.log && "
+                           "grep -q '^UEEC_DIRECT_LOAD_RETURN=1' direct.log && "
+                           "test \"$after\" -gt \"$before\" && test -s output.dimg && "
+                           "test -z \"$(find . -name '*.nvdla')\")")
+                  send(command+"; rc=$?; printf '\\n%s%s:%s\\n' 'UEEC_NPU_' 'DIRECT_"+tag.upper()+"' \"$rc\"")
+                  marker=expect(rb"(?:^|\n)UEEC_NPU_DIRECT_"+tag.upper().encode()+rb":[0-9]+\r*\n",300)
+                  assert marker.rstrip().endswith(b":0"),marker
+                  log=read_container_file("direct.log").decode(errors="replace")
+                  m=re.search(r"UEEC_DIRECT_LOAD endian=(LE|BE) offset=80 bytes=876880 map=(0x[0-9a-f]+) code=(0x[0-9a-f]+) original=(0x[0-9a-f]+)",log)
+                  assert m and m[1]==tag.upper()
+                  assert int(m[3],16)-int(m[2],16)==80 and int(m[4],16)!=int(m[2],16)
+                  raw=read_container_file("output.dimg")
+                  verify(raw,digit)
+                  assert raw==refs[tag],("same-process vs baseline",tag)
+                  print("PASS DIRECT",tag,"same-process mapped CODE pointer; no socket or extracted model file")
+              print("PASS: two same-process UEEC mapped CODE loads and inferences, two file baselines, byte-exact output")
+              print("NOTE: pinned ABI interposition adapter; stock CLI still reads UEEC and preprocesses external PGM; no device zero-copy claim")
+          finally:
+              try:
+                  os.write(fd, b"\x01x")
+              except OSError:
+                  pass
+              subprocess.run(["docker", "rm", "-f", name], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, timeout=30, check=False)
+              try:
+                  os.kill(pid, signal.SIGTERM)
+              except ProcessLookupError:
+                  pass
+              os.close(fd)
+              os.waitpid(pid, 0)
+          PY
+      - name: Remove temporary fixture directory
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "$NPU_FIXTURES" && "$NPU_FIXTURES" == "$RUNNER_TEMP"/ueec-npu-* ]]; then
+            rm -rf -- "$NPU_FIXTURES"
+          fi
