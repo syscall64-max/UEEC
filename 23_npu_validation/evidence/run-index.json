@@ -1,0 +1,247 @@
+{
+  "scope": "All npu-stage workflows on npu-stage01 at capture; latest attempt status; stage 06 attempt 1 discussed separately.",
+  "records": [
+    {
+      "stage": "01",
+      "run_id": 48601766244,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "8bcb7f2c906f58bec1179d843de8aee20cfdb5a5",
+      "workflow": ".github/workflows/npu-stage01.yml",
+      "started_utc": "2026-12-10T17:15:43Z",
+      "updated_utc": "2026-12-10T17:19:29Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48601766244"
+    },
+    {
+      "stage": "02",
+      "run_id": 48608255813,
+      "attempt": 1,
+      "conclusion": "failure",
+      "commit": "1d0d0a0865abf3cf45077d5849cee48a199dc834",
+      "workflow": ".github/workflows/npu-stage02.yml",
+      "started_utc": "2026-12-10T17:46:37Z",
+      "updated_utc": "2026-12-10T17:47:49Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48608255813"
+    },
+    {
+      "stage": "02",
+      "run_id": 48609507835,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "dbf40cc8c2c31f8fd1a27ecd1c62c68993398a48",
+      "workflow": ".github/workflows/npu-stage02.yml",
+      "started_utc": "2026-12-10T17:52:56Z",
+      "updated_utc": "2026-12-10T17:53:08Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48609507835"
+    },
+    {
+      "stage": "03a",
+      "run_id": 48610309804,
+      "attempt": 1,
+      "conclusion": "failure",
+      "commit": "f0e740dfe52f9ac4bf8afaf0bbdc784c10c9ebde",
+      "workflow": ".github/workflows/npu-stage03a.yml",
+      "started_utc": "2026-12-10T17:56:59Z",
+      "updated_utc": "2026-12-10T17:57:12Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48610309804"
+    },
+    {
+      "stage": "03a",
+      "run_id": 48610560262,
+      "attempt": 1,
+      "conclusion": "failure",
+      "commit": "76ef3b5b49d9c834eb34f1b5cce609c8b1db965b",
+      "workflow": ".github/workflows/npu-stage03a.yml",
+      "started_utc": "2026-12-10T17:58:18Z",
+      "updated_utc": "2026-12-10T18:05:34Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48610560262"
+    },
+    {
+      "stage": "03a",
+      "run_id": 48612553857,
+      "attempt": 1,
+      "conclusion": "failure",
+      "commit": "36f3fdd80e49bf967a84d0e948bc01daddbe850a",
+      "workflow": ".github/workflows/npu-stage03a.yml",
+      "started_utc": "2026-12-10T18:08:06Z",
+      "updated_utc": "2026-12-10T18:11:23Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48612553857"
+    },
+    {
+      "stage": "03b",
+      "run_id": 48619035889,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "42a6c60e44bdd3690cd48ca0efc919ab5d4ead5b",
+      "workflow": ".github/workflows/npu-stage03b.yml",
+      "started_utc": "2026-12-10T18:40:46Z",
+      "updated_utc": "2026-12-10T18:42:17Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48619035889"
+    },
+    {
+      "stage": "04",
+      "run_id": 48620121500,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "c9193fd2f362f3de17ce6df279bacd4d2a2822ca",
+      "workflow": ".github/workflows/npu-stage04.yml",
+      "started_utc": "2026-12-10T18:46:13Z",
+      "updated_utc": "2026-12-10T18:48:31Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48620121500"
+    },
+    {
+      "stage": "05",
+      "run_id": 48621217033,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "f2499b3644630496eda19c309e59c1e94ba84f41",
+      "workflow": ".github/workflows/npu-stage05.yml",
+      "started_utc": "2026-12-10T18:51:40Z",
+      "updated_utc": "2026-12-10T18:55:04Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48621217033"
+    },
+    {
+      "stage": "06",
+      "run_id": 48622882373,
+      "attempt": 2,
+      "conclusion": "success",
+      "commit": "42b36d71263abecc58b34bbc8c2e345016cdacea",
+      "workflow": ".github/workflows/npu-stage06.yml",
+      "started_utc": "2026-12-11T05:17:32Z",
+      "updated_utc": "2026-12-11T05:23:52Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48622882373"
+    },
+    {
+      "stage": "07",
+      "run_id": 48721774297,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "9ad29925015ddd4ca01dd6b4e23468441e0c1157",
+      "workflow": ".github/workflows/npu-stage07.yml",
+      "started_utc": "2026-12-11T05:35:10Z",
+      "updated_utc": "2026-12-11T05:51:52Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48721774297"
+    },
+    {
+      "stage": "08",
+      "run_id": 48724221950,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "6f5fc7fab8b3a3c67500426becb5300f56a901f2",
+      "workflow": ".github/workflows/npu-stage08.yml",
+      "started_utc": "2026-12-11T05:54:45Z",
+      "updated_utc": "2026-12-11T06:10:32Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48724221950"
+    },
+    {
+      "stage": "09",
+      "run_id": 48726925604,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "f8130a0b7bba0e6f8153e7a0b0900703f45a1c0f",
+      "workflow": ".github/workflows/npu-stage09.yml",
+      "started_utc": "2026-12-11T06:15:48Z",
+      "updated_utc": "2026-12-11T06:26:44Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48726925604"
+    },
+    {
+      "stage": "10a",
+      "run_id": 48728682302,
+      "attempt": 1,
+      "conclusion": "failure",
+      "commit": "5f1686d0f611d7917d223ffa2346542ba0d8ed0a",
+      "workflow": ".github/workflows/npu-stage10a.yml",
+      "started_utc": "2026-12-11T06:29:21Z",
+      "updated_utc": "2026-12-11T06:29:21Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48728682302"
+    },
+    {
+      "stage": "10a",
+      "run_id": 48728751436,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "8c58a94fb3520aebf46929070cf7949ba6431f91",
+      "workflow": ".github/workflows/npu-stage10a.yml",
+      "started_utc": "2026-12-11T06:29:53Z",
+      "updated_utc": "2026-12-11T06:30:05Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48728751436"
+    },
+    {
+      "stage": "10b",
+      "run_id": 48729570377,
+      "attempt": 1,
+      "conclusion": "failure",
+      "commit": "1ace24b8b21c8564de6ccc4f6102b37b977b4e6b",
+      "workflow": ".github/workflows/npu-stage10b.yml",
+      "started_utc": "2026-12-11T06:35:57Z",
+      "updated_utc": "2026-12-11T06:43:03Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48729570377"
+    },
+    {
+      "stage": "10b",
+      "run_id": 48730695812,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "78d07091c5fb15cbedef0c3bf69b3e282c6c8d1c",
+      "workflow": ".github/workflows/npu-stage10b.yml",
+      "started_utc": "2026-12-11T06:44:36Z",
+      "updated_utc": "2026-12-11T06:48:21Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48730695812"
+    },
+    {
+      "stage": "10c",
+      "run_id": 48733976183,
+      "attempt": 1,
+      "conclusion": "failure",
+      "commit": "5bd66cae90fc088f23bc818f3450989c2441b1c2",
+      "workflow": ".github/workflows/npu-stage10c.yml",
+      "started_utc": "2026-12-11T07:09:12Z",
+      "updated_utc": "2026-12-11T07:10:41Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48733976183"
+    },
+    {
+      "stage": "10c",
+      "run_id": 48734474426,
+      "attempt": 1,
+      "conclusion": "failure",
+      "commit": "d02fa79f50cc7c6226493731ea7443b782724f43",
+      "workflow": ".github/workflows/npu-stage10c.yml",
+      "started_utc": "2026-12-11T07:12:51Z",
+      "updated_utc": "2026-12-11T07:14:50Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48734474426"
+    },
+    {
+      "stage": "10c",
+      "run_id": 48740270253,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "eeb55f73333b29aa61d7892496ed01e4d91f6cd7",
+      "workflow": ".github/workflows/npu-stage10c.yml",
+      "started_utc": "2026-12-11T07:55:05Z",
+      "updated_utc": "2026-12-11T07:57:44Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48740270253"
+    },
+    {
+      "stage": "11",
+      "run_id": 48741782286,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "000e0aac3e20039624966cb61899cec493c6c648",
+      "workflow": ".github/workflows/npu-stage11.yml",
+      "started_utc": "2026-12-11T08:05:43Z",
+      "updated_utc": "2026-12-11T08:17:11Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48741782286"
+    },
+    {
+      "stage": "12",
+      "run_id": 48745799736,
+      "attempt": 1,
+      "conclusion": "success",
+      "commit": "b567d673cf9a103cd18646ecacee2cdae78520e9",
+      "workflow": ".github/workflows/npu-stage12.yml",
+      "started_utc": "2026-12-11T08:32:50Z",
+      "updated_utc": "2026-12-11T09:08:10Z",
+      "url": "https://github.com/syscall64-max/UEEC/actions/runs/48745799736"
+    }
+  ]
+}
