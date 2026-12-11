@@ -173,8 +173,22 @@ jobs:
                   refs[tag]=read_container_file("output.dimg")
                   verify(refs[tag],digit)
               guest("rm -f fast-math.nvdla output.dimg && test -z \"$(find . -name '*.nvdla')\" && test -s direct-adapter.so && test -e /lib/libdl.so.2","DIRECT_READY")
-              # Test preload startup independently of model deserialization.
-              guest("LD_PRELOAD=/lib/libdl.so.2:./direct-adapter.so /mnt/nvdla_runtime -h >adapter-help.log 2>&1; rc=$?; cat adapter-help.log; test \"$rc\" -eq 0 && grep -q Usage adapter-help.log", "PRELOAD_HELP", 30)
+              # Compare stock and preloaded help, including the legacy CLI's
+              # exit status. A missing loadable can make -h return failure.
+              # Neither invocation may terminate by signal. Capture markers
+              # unconditionally instead of masking the actual status by timeout.
+              help_rc={}
+              for mode,prefix in (("stock",""),("preload","LD_PRELOAD=/lib/libdl.so.2:./direct-adapter.so ")):
+                  send(prefix+"/mnt/nvdla_runtime -h >help-"+mode+".log 2>&1; rc=$?; "
+                       "cat help-"+mode+".log; printf '\\n%s%s:%s\\n' 'UEEC_NPU_' 'HELP_"+mode.upper()+"' \"$rc\"")
+                  m=expect(rb"(?:^|\n)UEEC_NPU_HELP_"+mode.upper().encode()+rb":[0-9]+\r*\n",30)
+                  help_rc[mode]=int(m.rstrip().rsplit(b":",1)[1])
+              stock_help=read_container_file("help-stock.log")
+              preload_help=read_container_file("help-preload.log")
+              print("HELP_EXIT",help_rc)
+              assert help_rc["stock"] in (0,1) and help_rc["preload"]==help_rc["stock"],help_rc
+              assert b"Usage:" in stock_help and preload_help==stock_help,"preload changed CLI help"
+              print("PASS PRELOAD STARTUP: identical help text and normal exit status")
               for tag,digit,imgname in (("le",7,"seven.pgm"),("be",1,"one.pgm")):
                   # CLI loads the full UEEC file; the adapter maps the same file
                   # and supplies its CODE address to the real Runtime::load.
