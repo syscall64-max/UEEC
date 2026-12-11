@@ -53,11 +53,13 @@ jobs:
           set -eu
           aarch64-linux-gnu-gcc -std=gnu11 -O2 -Wall -Wextra -Werror -fPIC -shared \
             -nostdlib -fno-builtin -fno-stack-protector -march=armv8-a \
-            -Wl,-z,now -Wl,-z,relro \
+            -Wl,-z,lazy -Wl,-z,relro -Wl,--hash-style=both \
             "$GITHUB_WORKSPACE/23_npu_validation/ueec_direct_adapter.c" -o "$NPU_FIXTURES/direct-adapter.so"
           chmod 0644 "$NPU_FIXTURES/direct-adapter.so"
           readelf -h "$NPU_FIXTURES/direct-adapter.so"
           readelf -d "$NPU_FIXTURES/direct-adapter.so"
+          readelf -lW "$NPU_FIXTURES/direct-adapter.so"
+          readelf -rW "$NPU_FIXTURES/direct-adapter.so"
           nm -D "$NPU_FIXTURES/direct-adapter.so"
           nm -D --defined-only "$NPU_FIXTURES/direct-adapter.so" | grep -F '_ZN5nvdla4priv7Runtime4loadEPhi'
       - name: Compile and compare same-process mapped CODE inference
@@ -171,6 +173,8 @@ jobs:
                   refs[tag]=read_container_file("output.dimg")
                   verify(refs[tag],digit)
               guest("rm -f fast-math.nvdla output.dimg && test -z \"$(find . -name '*.nvdla')\" && test -s direct-adapter.so && test -e /lib/libdl.so.2","DIRECT_READY")
+              # Test preload startup independently of model deserialization.
+              guest("LD_PRELOAD=/lib/libdl.so.2:./direct-adapter.so /mnt/nvdla_runtime -h >adapter-help.log 2>&1; rc=$?; cat adapter-help.log; test \"$rc\" -eq 0 && grep -q Usage adapter-help.log", "PRELOAD_HELP", 30)
               for tag,digit,imgname in (("le",7,"seven.pgm"),("be",1,"one.pgm")):
                   # CLI loads the full UEEC file; the adapter maps the same file
                   # and supplies its CODE address to the real Runtime::load.
