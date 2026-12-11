@@ -116,22 +116,6 @@ jobs:
                   assert any("nvdla::destroyRuntime(" in line for line in matches),"missing runtime destructor"
                   assert any("::load(" in line for line in matches),"load symbol unavailable"
                   assert any("::submit(" in line for line in matches),"submit symbol unavailable"
-              guest("ls /usr/bin | grep -E 'gcc|g\\+\\+|clang|python|netcat|^nc
-          finally:
-              try:
-                  os.write(fd, b"\x01x")
-              except OSError:
-                  pass
-              subprocess.run(["docker", "rm", "-f", name], stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL, timeout=30, check=False)
-              try:
-                  os.kill(pid, signal.SIGTERM)
-              except ProcessLookupError:
-                  pass
-              os.close(fd)
-              os.waitpid(pid, 0)
-          PY
- || true", "GUEST_COMPILER_LIST")
               print("PASS: actual guest ARM64 runtime ABI and memory-load entry point inventory")
               print("NOTE: exported symbols and tools only; ABI layout compatibility and direct UEEC memory inference not yet proven")
           finally:
