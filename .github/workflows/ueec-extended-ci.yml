@@ -30,7 +30,17 @@ jobs:
           pkg-config --exists openssl
           case "$STAGE" in
             14) command -v avr-gcc; command -v avr-objcopy; pkg-config --exists simavr ;;
-            15) command -v arm-none-eabi-gcc; command -v arm-none-eabi-objcopy ;;
+            15)
+              command -v arm-none-eabi-gcc
+              command -v arm-none-eabi-objcopy
+              renode_path="${RENODE:-$(command -v renode || true)}"
+              if [[ -z "$renode_path" || ! -f "$renode_path" || ! -x "$renode_path" ]]; then
+                echo "BLOCKED: approved preinstalled Renode required; automatic download prohibited" >&2
+                exit 1
+              fi
+              printf 'RENODE=%s\n' "$(realpath "$renode_path")" >> "$GITHUB_ENV"
+              ;;
+
           esac
       - name: Test stage
         env:
