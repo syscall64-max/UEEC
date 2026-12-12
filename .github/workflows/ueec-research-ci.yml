@@ -1,40 +1,59 @@
 name: UEEC research CI
 on:
-  push:
-    branches-ignore: [npu-stage01]
-  pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
   research-integrity:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, ueec-local]
     timeout-minutes: 10
     steps:
+      - name: Require dedicated physical UEEC runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = UEEC
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          test "$(hostname -s)" = linux
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Verify published datasets and nested ZIPs
         run: python3 scripts/check_research_archives.py
   paper-i-structure-sizes:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, ueec-local]
     timeout-minutes: 10
     strategy:
       matrix:
         compiler: [gcc, clang]
     steps:
+      - name: Require dedicated physical UEEC runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = UEEC
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          test "$(hostname -s)" = linux
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Reproduce native structure sizes
         working-directory: ueec_v2/Research/Paper_01/Experiments/E01
         env:
           CC: ${{ matrix.compiler }}
         run: |
-          sh run.sh > /tmp/ueec-structure-sizes.csv
-          cat /tmp/ueec-structure-sizes.csv
+          out=$(mktemp "$RUNNER_TEMP/ueec-structure-sizes-XXXXXX")
+          trap 'rm -f -- "$out"' EXIT
+          export UEEC_SIZE_CSV="$out"
+          sh run.sh > "$out"
+          cat "$out"
           python3 - <<'PY'
-          import csv
+          import csv, os
           expected = dict(zip(
               "ueec_hdr ueec_node_hdr ueec_node_info ueec_sh16 ueec_sh32 ueec_sh64 Elf32_Ehdr Elf64_Ehdr Elf32_Shdr Elf64_Shdr Elf32_Phdr Elf64_Phdr".split(),
               [8, 6, 6, 6, 10, 18, 52, 64, 40, 64, 32, 56]))
-          with open("/tmp/ueec-structure-sizes.csv") as f:
+          with open(os.environ["UEEC_SIZE_CSV"]) as f:
               rows = list(csv.DictReader(f))
           actual = {r["structure"]: int(r["bytes"]) for r in rows}
           if actual != expected or len(rows) != len(expected):

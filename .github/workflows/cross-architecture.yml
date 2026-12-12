@@ -1,16 +1,15 @@
 name: UEEC cross-architecture tests
 
 on:
-  pull_request:
   workflow_dispatch:
     inputs:
       run_packaged:
-        description: "Run packaged cross-toolchains (10 architectures)"
+        description: "Run installed cross-toolchains (10 architectures)"
         type: boolean
         required: true
         default: true
-      build_riscv32:
-        description: "Build Linux RV32 GCC+glibc from upstream source and test it (large/slow)"
+      run_riscv32:
+        description: "Test an existing RV32 toolchain at /opt/riscv32 (no installation or build)"
         type: boolean
         required: true
         default: false
@@ -25,8 +24,8 @@ concurrency:
 jobs:
   packaged-cross:
     name: Cross ${{ matrix.arch }}
-    if: (github.event_name == 'pull_request' && github.head_ref != 'ci/validate-riscv32-source-20261013') || (github.event_name == 'workflow_dispatch' && inputs.run_packaged)
-    runs-on: ubuntu-24.04
+    if: inputs.run_packaged
+    runs-on: [self-hosted, Linux, X64, ueec-local]
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -103,22 +102,23 @@ jobs:
             make_arch: x86
             core_arch: x86
     steps:
+      - name: Require dedicated physical UEEC runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = UEEC
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          test "$(hostname -s)" = linux
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Install native tools, emulator and cross-compiler
-        env:
-          CC_PACKAGE: ${{ matrix.compiler_package }}
-          LIBC_PACKAGE: ${{ matrix.libc_package }}
-          ARCH: ${{ matrix.arch }}
+      - name: Check installed native tools
+        shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends nasm qemu-user libssl-dev openssl "$CC_PACKAGE" "$LIBC_PACKAGE"
-          if [[ "$ARCH" == "sparc32" ]]; then
-            sudo apt-get install -y --no-install-recommends gcc-sparc64-linux-gnu libc6-dev-sparc-sparc64-cross
-          fi
+          for tool in gcc make nasm openssl pkg-config python3; do command -v "$tool"; done
+          pkg-config --exists openssl
       - name: Validate compiler and QEMU availability
         env:
           COMPILER: ${{ matrix.compiler }}
@@ -160,45 +160,37 @@ jobs:
           grep -q 'server listening' build/server-ci.log
           make "test-$CORE_ARCH"
 
-  riscv32-from-source:
-    name: RV32 Linux toolchain from source
-    if: (github.event_name == 'pull_request' && (github.head_ref == 'ci/validate-riscv32-source-20261013' || github.head_ref == 'feature/ueec-stages-00-21-20261125-180107')) || (github.event_name == 'workflow_dispatch' && inputs.build_riscv32)
-    runs-on: ubuntu-24.04
+  riscv32-preinstalled:
+    name: RV32 installed Linux toolchain
+    if: inputs.run_riscv32
+    runs-on: [self-hosted, Linux, X64, ueec-local]
     timeout-minutes: 330
     steps:
+      - name: Require dedicated physical UEEC runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = UEEC
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          test "$(hostname -s)" = linux
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Reclaim disk space on disposable hosted runner
+      - name: Check existing RV32 toolchain without modifying host
+        shell: bash
         run: |
           set -euo pipefail
-          if [[ "${RUNNER_ENVIRONMENT:-}" == "github-hosted" ]]; then
-            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/hostedtoolcache
-          fi
-          df -h /
-      - name: Install native build dependencies and QEMU
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            autoconf automake autotools-dev bc bison build-essential cmake curl flex gawk git gperf \
-            expect libexpat1-dev libglib2.0-dev libgmp-dev libmpc-dev libmpfr-dev libncurses-dev libtool libzstd-dev \
-            meson ninja-build patchutils python3 python3-tomli qemu-user nasm texinfo libssl-dev openssl \
-            zlib1g-dev
-          df -h /
-          sudo install -d -o "$(id -un)" -g "$(id -gn)" /opt/riscv32
-      - name: Build RV32 Linux cross-toolchain from pinned upstream sources
-        run: bash scripts/build-riscv32-toolchain.sh
-      - name: Verify ELF32 RISC-V compiler output
-        run: |
-          set -euo pipefail
-          printf 'int main(void){return 0;}\n' > /tmp/rv32-smoke.c
-          /opt/riscv32/bin/riscv32-unknown-linux-gnu-gcc -static /tmp/rv32-smoke.c -o /tmp/rv32-smoke
-          file /tmp/rv32-smoke
-          readelf -h /tmp/rv32-smoke | grep -E 'Class:.*ELF32'
-          readelf -h /tmp/rv32-smoke | grep -E 'Machine:.*RISC-V'
-          qemu-riscv32 /tmp/rv32-smoke
+          test -x /opt/riscv32/bin/riscv32-unknown-linux-gnu-gcc
+          test -x /opt/riscv32/bin/riscv32-unknown-linux-gnu-objcopy
+          for tool in qemu-riscv32 readelf file make nasm openssl python3; do command -v "$tool"; done
+          work=$(mktemp -d "$RUNNER_TEMP/ueec-rv32-smoke-XXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          printf 'int main(void){return 0;}\n' > "$work/smoke.c"
+          /opt/riscv32/bin/riscv32-unknown-linux-gnu-gcc -static "$work/smoke.c" -o "$work/smoke"
+          readelf -h "$work/smoke" | grep -E 'Class:.*ELF32'
+          readelf -h "$work/smoke" | grep -E 'Machine:.*RISC-V'
+          qemu-riscv32 "$work/smoke"
       - name: Run all existing RV32 tests
         run: |
           set -euo pipefail

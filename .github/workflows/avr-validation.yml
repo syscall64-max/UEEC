@@ -1,15 +1,7 @@
 name: UEEC AVR validation
 on:
-  push:
-    branches: [avr-validation, main]
-    paths:
-      - '14_avr_metadata/**'
-      - '.github/workflows/avr-validation.yml'
-  pull_request:
-    paths:
-      - '14_avr_metadata/**'
-      - '.github/workflows/avr-validation.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
@@ -18,15 +10,27 @@ jobs:
       fail-fast: false
       matrix:
         suite: [normal, sanitizer, attiny85, atmega328p, atmega2560, far-flash]
-    runs-on: ubuntu-latest
-    container: debian:13
+    runs-on: [self-hosted, Linux, X64, ueec-local]
     timeout-minutes: 20
     steps:
-      - name: Install dependencies
+      - name: Require dedicated physical UEEC runner
+        shell: bash
         run: |
-          apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git build-essential pkg-config python3 gcc-avr binutils-avr avr-libc simavr libsimavr-dev
+          set -euo pipefail
+          test "$RUNNER_NAME" = UEEC
+          test "$RUNNER_ENVIRONMENT" = self-hosted
+          test "$(hostname -s)" = linux
+      - name: Check installed AVR tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tool in gcc make pkg-config python3 avr-gcc avr-objdump avr-objcopy simavr; do
+            command -v "$tool"
+          done
+          pkg-config --exists simavr
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Rebuild firmware and validate AVR execution
         if: matrix.suite == 'normal'
         working-directory: 14_avr_metadata
