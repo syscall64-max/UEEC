@@ -78,3 +78,7 @@ The author reported successful local final integration and regression across 12 
 ## 2026-12-07 — Paper V publication
 
 The author confirmed publication of the [preprint](https://doi.org/10.5281/zenodo.24939345) and [dataset](https://doi.org/10.5281/zenodo.24941808) and added both to ORCID with public visibility. The local dataset package has SHA-256 `4865d4b72072c1c4981cb8574d927ba42bdbeb3647360e3560e1e712b5340e93`; ZIP CRC passed and its MD5 matches the author's Zenodo screenshot. Independent public download not verified. The author uploaded the unchanged local publication package (4,864,943 bytes) and SHA-256 manifest in commit `0926149d9c99108a51d6c9a7e3fde6473962c2e8`; local ZIP CRC and checksum verification passed. The package is preserved in [Dataset](ueec_v2/Research/Paper_05/Dataset/). No runtime, format or ABI changes; no new functional tests run.
+
+## 2026-12-12 — Local-only CI migration (draft branch)
+
+All six main-derived workflow definitions are manual-dispatch only and target the dedicated UEEC self-hosted runner. Cloud testing is prohibited by AGENTS.md. Removed direct automatic system provisioning and hosted cleanup from the five blocked jobs; retained their disabled gates pending full local safety audit and dependency verification. No tests or validation builds run. No source, format or ABI changes. Main and historical branches remain unchanged. See docs/LOCAL_TEST_POLICY.md.

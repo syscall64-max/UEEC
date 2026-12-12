@@ -13,13 +13,16 @@ jobs:
     # Disabled pending local-host safety and dependency review.
     if: ${{ false }}
     runs-on: [self-hosted, Linux, X64, UEEC]
-    container: debian:13
     timeout-minutes: 20
     steps:
-      - name: Install dependencies
+      - name: Check preinstalled AVR dependencies
+        shell: bash
         run: |
-          apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git build-essential pkg-config python3 gcc-avr binutils-avr avr-libc simavr libsimavr-dev
+          set -euo pipefail
+          for tool in gcc make pkg-config python3 avr-gcc avr-objdump avr-objcopy simavr; do
+            command -v "$tool" || { echo "BLOCKED: missing $tool" >&2; exit 1; }
+          done
+          pkg-config --exists simavr || { echo "BLOCKED: simavr development files missing" >&2; exit 1; }
       - uses: actions/checkout@v4
       - name: Rebuild firmware and validate AVR execution
         if: matrix.suite == 'normal'

@@ -19,15 +19,18 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Install dependencies
+      - name: Check preinstalled host dependencies
         env:
           STAGE: ${{ matrix.stage }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential nasm python3 pkg-config libssl-dev openssl
+          set -euo pipefail
+          for tool in gcc make nasm python3 pkg-config openssl; do
+            command -v "$tool" || { echo "BLOCKED: missing $tool" >&2; exit 1; }
+          done
+          pkg-config --exists openssl
           case "$STAGE" in
-            14) sudo apt-get install -y gcc-avr binutils-avr avr-libc simavr libsimavr-dev libelf-dev ;;
-            15) sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi ;;
+            14) command -v avr-gcc; command -v avr-objcopy; pkg-config --exists simavr ;;
+            15) command -v arm-none-eabi-gcc; command -v arm-none-eabi-objcopy ;;
           esac
       - name: Test stage
         env:
@@ -75,31 +78,21 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Install and identify tools
+      - name: Check preinstalled compiler and emulators
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential python3 clang-19 lld-19 binutils-sparc64-linux-gnu qemu-user
+          set -euo pipefail
+          for tool in gcc make python3 clang-19 ld.lld-19 qemu-arm qemu-loongarch64; do
+            command -v "$tool" || { echo "BLOCKED: missing $tool" >&2; exit 1; }
+          done
           clang-19 --version
           ld.lld-19 --version
-          # Ubuntu 24.04 ships QEMU 8.2, whose ARM cacheflush syscall
-          # can return an incorrect value. Build the fixed upstream release.
-          sudo apt-get install -y --no-install-recommends curl xz-utils ninja-build meson libglib2.0-dev libpixman-1-dev python3-venv
-          curl --fail --location --retry 3 https://download.qemu.org/qemu-10.0.3.tar.xz -o "$RUNNER_TEMP/qemu-10.0.3.tar.xz"
-          tar -xJf "$RUNNER_TEMP/qemu-10.0.3.tar.xz" -C "$RUNNER_TEMP"
-          mkdir -p "$RUNNER_TEMP/qemu-build"
-          cd "$RUNNER_TEMP/qemu-build"
-          "$RUNNER_TEMP/qemu-10.0.3/configure" --target-list=arm-linux-user --disable-system --disable-tools --disable-docs --disable-guest-agent --disable-werror
-          ninja -j2 qemu-arm
+          qemu-arm --version | grep -F "version 10.0.3"
           mkdir -p "$RUNNER_TEMP/ueec-qemu-bin"
           for emulator in /usr/bin/qemu-*; do
             [[ -x "$emulator" ]] || continue
-            [[ "$(basename "$emulator")" == qemu-arm ]] && continue
             ln -sf "$emulator" "$RUNNER_TEMP/ueec-qemu-bin/$(basename "$emulator")"
           done
-          install -m755 qemu-arm "$RUNNER_TEMP/ueec-qemu-bin/qemu-arm"
-          echo "$RUNNER_TEMP/ueec-qemu-bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/ueec-qemu-bin/qemu-arm" --version
-          qemu-loongarch64 --version
+          ln -sf "$(command -v qemu-arm)" "$RUNNER_TEMP/ueec-qemu-bin/qemu-arm"
       - name: Run all targets without architecture filtering
         env:
           STAGE: ${{ matrix.stage }}
