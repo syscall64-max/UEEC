@@ -1,20 +1,19 @@
 name: UEEC research CI
 on:
-  push:
-  pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
   research-integrity:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, UEEC]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Verify published datasets and nested ZIPs
         run: python3 scripts/check_research_archives.py
   paper-i-structure-sizes:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, UEEC]
     timeout-minutes: 10
     strategy:
       matrix:

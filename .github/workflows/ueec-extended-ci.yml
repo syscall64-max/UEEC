@@ -1,15 +1,15 @@
 name: UEEC extended experimental CI
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
   host:
     name: Host stage ${{ matrix.stage }}
-    runs-on: ubuntu-24.04
+    # Disabled pending local-host safety and dependency review.
+    if: ${{ false }}
+    runs-on: [self-hosted, Linux, X64, UEEC]
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -63,7 +63,9 @@ jobs:
           esac
   native-compilation:
     name: 12-target stage ${{ matrix.stage }}
-    runs-on: ubuntu-24.04
+    # Disabled pending local-host safety and dependency review.
+    if: ${{ false }}
+    runs-on: [self-hosted, Linux, X64, UEEC]
     timeout-minutes: 60
     strategy:
       fail-fast: false

@@ -1,15 +1,7 @@
 name: UEEC AVR validation
 on:
-  push:
-    branches: [avr-validation, main]
-    paths:
-      - '14_avr_metadata/**'
-      - '.github/workflows/avr-validation.yml'
-  pull_request:
-    paths:
-      - '14_avr_metadata/**'
-      - '.github/workflows/avr-validation.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
@@ -18,7 +10,9 @@ jobs:
       fail-fast: false
       matrix:
         suite: [normal, sanitizer, attiny85, atmega328p, atmega2560, far-flash]
-    runs-on: ubuntu-latest
+    # Disabled pending local-host safety and dependency review.
+    if: ${{ false }}
+    runs-on: [self-hosted, Linux, X64, UEEC]
     container: debian:13
     timeout-minutes: 20
     steps:

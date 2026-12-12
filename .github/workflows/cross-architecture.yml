@@ -1,7 +1,6 @@
 name: UEEC cross-architecture tests
 
 on:
-  pull_request:
   workflow_dispatch:
     inputs:
       run_packaged:
@@ -25,8 +24,9 @@ concurrency:
 jobs:
   packaged-cross:
     name: Cross ${{ matrix.arch }}
-    if: (github.event_name == 'pull_request' && github.head_ref != 'ci/validate-riscv32-source-20261013') || (github.event_name == 'workflow_dispatch' && inputs.run_packaged)
-    runs-on: ubuntu-24.04
+    # Disabled pending local-host safety and dependency review.
+    if: ${{ false }}
+    runs-on: [self-hosted, Linux, X64, UEEC]
     timeout-minutes: 75
     strategy:
       fail-fast: false
@@ -162,8 +162,9 @@ jobs:
 
   riscv32-from-source:
     name: RV32 Linux toolchain from source
-    if: (github.event_name == 'pull_request' && (github.head_ref == 'ci/validate-riscv32-source-20261013' || github.head_ref == 'feature/ueec-stages-00-21-20261125-180107')) || (github.event_name == 'workflow_dispatch' && inputs.build_riscv32)
-    runs-on: ubuntu-24.04
+    # Disabled pending local-host safety and dependency review.
+    if: ${{ false }}
+    runs-on: [self-hosted, Linux, X64, UEEC]
     timeout-minutes: 330
     steps:
       - name: Checkout

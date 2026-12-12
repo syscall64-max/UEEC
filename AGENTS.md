@@ -3,6 +3,16 @@
 Applies to the **entire repository**. Its purpose is to make changes
 traceable, reproducible, minimally invasive, and safe to review.
 
+## Mandatory local-only validation policy (UEEC v2)
+
+- All UEEC tests, validation builds, benchmarks and regression suites must run exclusively on the author's physical Ubuntu machine, using the dedicated UEEC self-hosted runner (service: actions.runner.syscall64-max-UEEC.UEEC.service).
+- Never run UEEC tests or validation builds in Codex Cloud, GitHub-hosted runners, or any other environment. If the dedicated runner is unavailable, report NOT RUN.
+- Use only manually dispatched workflows with runs-on: [self-hosted, Linux, X64, UEEC]. Do not use push, pull_request, schedule or other automatic test triggers.
+- Do not install/update host packages, delete system files, change host configuration or provision toolchains without the author's explicit approval. Missing dependencies are BLOCKED, not PASS. Do not transplant cloud-runner cleanup commands to the physical host.
+- Codex may read, analyze, edit and document code and prepare tests but must not execute UEEC validation in its cloud environment.
+- Focus on UEEC v2; preserve UEEC v1 and historical research branches/evidence without modification.
+- These rules override all older testing guidance below. Only evidence from the authorized physical runner may be treated as new official validation evidence.
+
 ## Ground rules
 
 1. Treat GitHub's current checked-out code, the format specification,
@@ -76,7 +86,7 @@ targets already documented in the repository include:
 | `09_convert_export/` | `make run-all-directions` |
 | Per-stage broader matrix | `make all` where the stage Makefile defines it |
 
-- Run the narrow relevant native test first, then relevant full tests
+- On the authorized physical runner only, run the narrow relevant native test first, then relevant full tests
   where toolchains and QEMU are available. Do **not** assume these targets
   work in every environment or that `make all` means the same thing in
   every stage.

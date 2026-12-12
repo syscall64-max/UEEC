@@ -1,9 +1,6 @@
 name: UEEC native CI
 
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +13,7 @@ concurrency:
 jobs:
   x86_64:
     name: Native ${{ matrix.stage }}
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, UEEC]
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -45,10 +42,9 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Install NASM
+      - name: Check preinstalled tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends nasm
+          command -v nasm
           gcc --version
           nasm -v
       - name: Build and test selected stage
