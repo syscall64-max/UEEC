@@ -1,9 +1,5 @@
 name: NPU Stage 06 - shared NPU code and distinct inputs (local only)
 on:
-  push:
-    branches: [npu-stage01]
-    paths:
-      - '.github/workflows/npu-stage06.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   local:
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: [self-hosted, Linux, X64, ueec-local]
     timeout-minutes: 35
     env:
       NVDLA_IMAGE: nvdla/vp@sha256:3c6e810dcc0ebf3321c01c47828a8bbf51cf12c515618d9176130f8f93d5d874
@@ -23,6 +19,7 @@ jobs:
           set -eu
           test "$RUNNER_NAME" = UEEC
           test "$RUNNER_ENVIRONMENT" = self-hosted
+          test "$(hostname -s)" = linux
           docker image inspect "$NVDLA_IMAGE" --format '{{.Id}} {{.Architecture}}'
       - name: Download pinned MNIST model and input
         shell: bash
