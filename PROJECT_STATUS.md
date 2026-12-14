@@ -86,3 +86,7 @@ Separate development branch only. Versioned directories added with historical tr
 ## 2026-12-14 — Single-package scope and metadata primitives
 
 Experiment 01 now requires exactly one package per file. 144 planned file configurations; 432 execution configurations. Experiment 02 (selection and multi-package) deferred. Added explicit endian integer read/write helpers, control-byte encoding, metadata unit test source, and a case-directory inventory generator. No compilation or tests executed. No CI enabled. Address and granulation semantics remain open.
+
+## 2026-12-14 — Metadata record writer
+
+Added bounded explicit serializers for file/package/layout/mapping/section headers and byte-level metadata test source. No complete file generator yet; load mode and granulation remain unresolved. No compilation or tests run.
