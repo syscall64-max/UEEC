@@ -11,7 +11,7 @@ Package header is a logical unsigned 64-bit word. Bit positions from least signi
 
 Package layout first byte: section bits 0..5, load_type bits 6..7. Second byte: reserved, zero. Remaining 2/4/8 bytes: load_address in file endian. All packages use the same SH/PL width in the initial experiment. Entry section is local; zero means absent. Nonzero must resolve to a nonempty CODE section and entry is its beginning. No entry offset field.
 
-Open design gate: exact load_type codes, whether load_address is absolute or image-relative, conflict policy, section placement/alignment, and granulation rules must be confirmed before implementing the loader. SH16 cannot represent arbitrary 64-bit absolute addresses. A known layout alone does not guarantee absence of relocation. Target pointer width is distinct from SH/PL width.
+The two load_type bits and the eight reserved bits are reserved in Experiment 01 and must be zero. The interpretation of load_address remains open. SH16 cannot represent arbitrary 64-bit absolute addresses. A known layout alone does not guarantee absence of relocation. Target pointer width is distinct from SH/PL width.
 
 Runtime HEADER contains actual target-width section addresses. EXIT fixture has local indexes 0 HEADER and 1 CODE; two runtime entries refer to the actual HEADER and CODE addresses. The runtime table is not an on-disk pointer array.
 
@@ -29,4 +29,20 @@ Mixed granulation: contiguous eligible groups use private file-backed mappings; 
 
 For Experiment 01 retain 144 file configurations and 432 planned execution configurations. The two-section case cannot independently demonstrate all hybrid grouping possibilities.
 
-Open wire decisions: exact placement and padding representation in the HEADER region, name-table sentinel semantics, load_type values and load_address semantics. No new fields are assigned here. The arithmetic helper computes sizes only, not a complete on-disk layout.
+Open wire decisions: exact placement and padding representation in the HEADER region, name-table sentinel semantics and load_address semantics. No new fields are assigned here. The arithmetic helper computes sizes only, not a complete on-disk layout.
+
+## Owner-approved policy clarification (2026-12-14)
+
+section_size is the complete physical section extent in the file, including padding.
+data_size is the actual data length, excluding padding. Equality is valid;
+data_size greater than section_size is invalid. Section extents advance by
+section_size. No additional granulation field is required.
+
+Placement policy is independent of the file's granulation and transfer method.
+The default policy is automatic; -m, -h and -s request monolithic, hybrid and
+scattered placement respectively. No -a option is required. Explicit modes
+must report failure rather than silently switch placement. Automatic policy
+prefers monolithic, then hybrid where feasible, then scattered; invalid files
+are rejected rather than retried. These are design requirements, not evidence
+of an implemented or tested loader.
+

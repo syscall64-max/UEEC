@@ -106,3 +106,7 @@ Owner reported 4/4 strict GCC metadata suites twice and 4/4 ASan/UBSan suites wi
 ## 2026-12-14 — Runtime HEADER arithmetic plan
 
 Owner reported PASS for test_header_size at 94ae85e. Added pure checked arithmetic for runtime metadata/table offsets and region rounding, with 384 loop cases and boundary assertions. Caller-provided alignment and granule are experimental parameters, not a ratified wire policy. New suite NOT RUN. No compilation or execution performed by assistant.
+
+## 2026-12-14 — Section extent invariants
+
+Owner reported PASS for test_header_plan at cfc0545 (14 suite executions total, six distinct suites). Documented approved reserved bits, section/data size semantics and default/explicit placement policy. Added non-executing checked file extent validator and boundary test source. New suite NOT RUN. Complete file parser, generator and loader remain pending. No CI changes.
