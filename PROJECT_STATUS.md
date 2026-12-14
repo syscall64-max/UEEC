@@ -98,3 +98,7 @@ Added bounded record readers for file, package, layout and section metadata, plu
 ## 2026-12-14 — Record-level EXIT validation
 
 Added mapping decoder and single-package metadata relationship checks with rejection test source. Scope is record-level only; full file layout, name tables, granulation and load semantics remain open. Not compiled or tested. No CI or runner dispatch.
+
+## 2026-12-14 — Owner-local validation and HEADER sizing
+
+Owner reported 4/4 strict GCC metadata suites twice and 4/4 ASan/UBSan suites with leak detection enabled at c2c1141, x86-64 Ubuntu GCC 15.2.0. Added evidence summary, agreed compact/granulated/mixed loading design, and checked logical runtime HEADER size helper with test source. New source NOT RUN; full generator and validator remain pending. No active CI added.

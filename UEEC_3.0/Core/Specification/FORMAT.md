@@ -15,4 +15,18 @@ Open design gate: exact load_type codes, whether load_address is absolute or ima
 
 Runtime HEADER contains actual target-width section addresses. EXIT fixture has local indexes 0 HEADER and 1 CODE; two runtime entries refer to the actual HEADER and CODE addresses. The runtime table is not an on-disk pointer array.
 
-No compile or runtime validation has been performed. Use only owner-controlled Ubuntu infrastructure.
+Record-level metadata tests were reported successful on the owner's x86-64 Ubuntu machine at c2c1141. Full-file and execution tests remain pending. Use only owner-controlled Ubuntu infrastructure.
+
+## Runtime HEADER and loading policy (2026-12-14)
+
+The runtime HEADER preserves the metadata and appends a table of actual absolute target addresses in local section order. There is exactly one entry per local section, including HEADER itself at index zero. Entry width follows target pointer width, not SH or PL width. Addresses are runtime values, not serialized file addresses. The file must not be modified by populating this table.
+
+Compact files: calculate required image sizes before allocation. Monolithic placement uses one region; scattered placement uses separate regions; hybrid placement uses groups. Use anonymous memory and read/readv for payload transfer.
+
+Granulated files: eligible page-aligned file ranges may be privately mapped directly. A contiguous eligible group may be mapped together. Independent sections may be mapped separately. HEADER needs sufficient private writable space for the address table, without overwriting metadata or payload. Distinct protection domains must not overlap a memory page. Finalize permissions separately; no writable-executable pages. File-backed mapping is not evidence of immediate physical residency.
+
+Mixed granulation: contiguous eligible groups use private file-backed mappings; compact sections use anonymous storage and copying. Actual file offsets, lengths and target page-size constraints determine eligibility, not section size alone. This is deferred to a richer multi-section experiment. Placement and transfer mechanisms are distinct properties.
+
+For Experiment 01 retain 144 file configurations and 432 planned execution configurations. The two-section case cannot independently demonstrate all hybrid grouping possibilities.
+
+Open wire decisions: exact placement and padding representation in the HEADER region, name-table sentinel semantics, load_type values and load_address semantics. No new fields are assigned here. The arithmetic helper computes sizes only, not a complete on-disk layout.

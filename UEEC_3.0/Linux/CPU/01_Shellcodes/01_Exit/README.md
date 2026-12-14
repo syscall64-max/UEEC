@@ -9,3 +9,7 @@ Matrix: 12 targets × SH16/32/64 (matching PL) × 2 file endians × monolithic/s
 ELF comparison: same exact code bytes and behavior; minimal static ELF without CRT/libc/interpreter or optional section table; both compact and granulated where valid. Compare one-package UEEC files against individual ELF files. Multi-package comparison and selection are deferred to Experiment 02. Record padding, headers, code and total sizes. Measure full launch separately from internal loading; separate native and emulated results. PE/Mach-O size-only optional, no guest OS installation. No claimed timings.
 
 All 432 cases are NOT RUN. Do not create CI workflows or start compilation on GitHub-hosted or Codex cloud infrastructure. Owner-controlled UEEC runner only. No arbitrary external executable fixtures.
+
+## Loading policy checkpoint
+
+See Core/Specification/FORMAT.md for compact, granulated and mixed transfer policy, including the appended runtime address table. Mixed granulation is deferred. Owner-local metadata tests reported 12 successful suite executions at c2c1141; full experiment remains 0/432.
