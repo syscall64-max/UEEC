@@ -102,3 +102,7 @@ Added mapping decoder and single-package metadata relationship checks with rejec
 ## 2026-12-14 — Owner-local validation and HEADER sizing
 
 Owner reported 4/4 strict GCC metadata suites twice and 4/4 ASan/UBSan suites with leak detection enabled at c2c1141, x86-64 Ubuntu GCC 15.2.0. Added evidence summary, agreed compact/granulated/mixed loading design, and checked logical runtime HEADER size helper with test source. New source NOT RUN; full generator and validator remain pending. No active CI added.
+
+## 2026-12-14 — Runtime HEADER arithmetic plan
+
+Owner reported PASS for test_header_size at 94ae85e. Added pure checked arithmetic for runtime metadata/table offsets and region rounding, with 384 loop cases and boundary assertions. Caller-provided alignment and granule are experimental parameters, not a ratified wire policy. New suite NOT RUN. No compilation or execution performed by assistant.
