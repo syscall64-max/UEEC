@@ -110,3 +110,7 @@ Owner reported PASS for test_header_size at 94ae85e. Added pure checked arithmet
 ## 2026-12-14 — Section extent invariants
 
 Owner reported PASS for test_header_plan at cfc0545 (14 suite executions total, six distinct suites). Documented approved reserved bits, section/data size semantics and default/explicit placement policy. Added non-executing checked file extent validator and boundary test source. New suite NOT RUN. Complete file parser, generator and loader remain pending. No CI changes.
+
+## 2026-12-14 — Structural integration
+
+Owner reported PASS for test_file_spans at d8f21c3 (15 suite executions, seven distinct suites). Added bounded non-executing integration of metadata readers, record validation and extent validation for one named package and two sections. Fixture assumptions: one nonempty name at index zero; HEADER starts at file offset zero, data_size equals metadata length; exact file extent, no trailing bytes; encode zero as in prior record validator. These are narrow test-profile assumptions, not newly ratified general wire rules. Test source covers 144 inert configurations, all truncations, trailing bytes, reserved bits and name errors, and compiles packed structure assertions. NOT RUN. No CI changes.
