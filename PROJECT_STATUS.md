@@ -90,3 +90,7 @@ Experiment 01 now requires exactly one package per file. 144 planned file config
 ## 2026-12-14 — Metadata record writer
 
 Added bounded explicit serializers for file/package/layout/mapping/section headers and byte-level metadata test source. No complete file generator yet; load mode and granulation remain unresolved. No compilation or tests run.
+
+## 2026-12-14 — Metadata readers and checked size arithmetic
+
+Added bounded record readers for file, package, layout and section metadata, plus checked addition, multiplication and rounding primitives. Added round-trip and rejection test source. These are structural primitives, not a full file parser or granulation policy. No compilation or execution performed. No CI changes.
