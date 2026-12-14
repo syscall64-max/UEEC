@@ -78,3 +78,7 @@ The author reported successful local final integration and regression across 12 
 ## 2026-12-07 — Paper V publication
 
 The author confirmed publication of the [preprint](https://doi.org/10.5281/zenodo.24939345) and [dataset](https://doi.org/10.5281/zenodo.24941808) and added both to ORCID with public visibility. The local dataset package has SHA-256 `4865d4b72072c1c4981cb8574d927ba42bdbeb3647360e3560e1e712b5340e93`; ZIP CRC passed and its MD5 matches the author's Zenodo screenshot. Independent public download not verified. The author uploaded the unchanged local publication package (4,864,943 bytes) and SHA-256 manifest in commit `0926149d9c99108a51d6c9a7e3fde6473962c2e8`; local ZIP CRC and checksum verification passed. The package is preserved in [Dataset](ueec_v2/Research/Paper_05/Dataset/). No runtime, format or ABI changes; no new functional tests run.
+
+## 2026-12-14 — UEEC 3.0 design bootstrap
+
+Separate development branch only. Versioned directories added with historical tree references; original paths retained for compatibility pending migration review. No active .github workflows on this branch; do not open a PR or merge while legacy hosted CI policy remains unresolved. UEEC 3.0 header and draft EXIT experiment design added. No build, tests, runner dispatch or benchmark. Load address semantics and wire version are open design gates.

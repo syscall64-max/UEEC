@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use UEEC, please cite the relevant paper and dataset listed in the research catalog."
+title: "UEEC — Unified Executable & Ecosystem Container"
+type: software
+authors:
+  - family-names: Modebadze
+    given-names: George
+    orcid: "https://orcid.org/0009-0006-3590-0158"
+repository-code: "https://github.com/syscall64-max/UEEC"
+license: MIT

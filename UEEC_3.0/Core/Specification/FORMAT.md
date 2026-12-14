@@ -1,0 +1,18 @@
+# UEEC 3.0 — draft wire organization
+
+Status: design checkpoint, not a release. Baseline: UEEC 2.0 in main commit 258789412afeb2255702ce182c175b5922ca6ad0. Historical formats are preserved. Proposed new wire version: 2 (separate from project generation 3.0); not approved for release.
+
+## Fixed structures
+File header 8 bytes; package header 8; package layout PL16/32/64 4/6/10; package mapping record 6; section headers SH16/32/64 6/10/18. Name lengths are 1 byte and package name indexes 2 bytes.
+
+File sequence: file header, package headers, package layouts, package mapping records, section headers, name lengths, package name indexes, name bytes, section data. HEADER is implicit local index zero and global index zero; mapping records exclude HEADER. Stored section_count = actual count - 1 (1..64 sections).
+
+Package header is a logical unsigned 64-bit word. Bit positions from least significant: encode 0, kernel_mode 1, user_mode 2, program 3, library 4, console 5, service 6, machine_type 7..14, machine 15..26, system_type 27..30, system 31..41, section_count 42..47, format 48..63. Serialize the word using file endianness, independently of C bitfield ABI. File endian/version byte: bit 7 endian, bits 0..6 version.
+
+Package layout first byte: section bits 0..5, load_type bits 6..7. Second byte: reserved, zero. Remaining 2/4/8 bytes: load_address in file endian. All packages use the same SH/PL width in the initial experiment. Entry section is local; zero means absent. Nonzero must resolve to a nonempty CODE section and entry is its beginning. No entry offset field.
+
+Open design gate: exact load_type codes, whether load_address is absolute or image-relative, conflict policy, section placement/alignment, and granulation rules must be confirmed before implementing the loader. SH16 cannot represent arbitrary 64-bit absolute addresses. A known layout alone does not guarantee absence of relocation. Target pointer width is distinct from SH/PL width.
+
+Runtime HEADER contains actual target-width section addresses. EXIT fixture has local indexes 0 HEADER and 1 CODE; two runtime entries refer to the actual HEADER and CODE addresses. The runtime table is not an on-disk pointer array.
+
+No compile or runtime validation has been performed. Use only owner-controlled Ubuntu infrastructure.
