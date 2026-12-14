@@ -82,3 +82,7 @@ The author confirmed publication of the [preprint](https://doi.org/10.5281/zenod
 ## 2026-12-14 — UEEC 3.0 design bootstrap
 
 Separate development branch only. Versioned directories added with historical tree references; original paths retained for compatibility pending migration review. No active .github workflows on this branch; do not open a PR or merge while legacy hosted CI policy remains unresolved. UEEC 3.0 header and draft EXIT experiment design added. No build, tests, runner dispatch or benchmark. Load address semantics and wire version are open design gates.
+
+## 2026-12-14 — Single-package scope and metadata primitives
+
+Experiment 01 now requires exactly one package per file. 144 planned file configurations; 432 execution configurations. Experiment 02 (selection and multi-package) deferred. Added explicit endian integer read/write helpers, control-byte encoding, metadata unit test source, and a case-directory inventory generator. No compilation or tests executed. No CI enabled. Address and granulation semantics remain open.
