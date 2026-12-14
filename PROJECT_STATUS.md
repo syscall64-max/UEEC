@@ -122,3 +122,7 @@ Owner reported PASS for test_structure at c469a5e (16 suite executions, eight di
 ## 2026-12-14 — Synthetic file I/O integration
 
 Owner reported make all: eight strict and eight ASan/UBSan suites PASS at 4ba8963; make clean completed. Cumulative 32 suite executions. Added fixed inert metadata fixture file round-trip test: 144 profiles, exact byte comparison, padding checks, structural validation and automatic temporary file cleanup. This is not a general executable generator or loader. New test NOT RUN; existing Makefile discovers it automatically. No hosted CI.
+
+## 2026-12-14 — Abstract strategy policy
+
+Owner reported make all PASS (nine strict and nine sanitizer suites) at f168299; make clean completed. Cumulative 50 suite executions. Added pure policy decision model and 75 assertions across simulated availability, explicit/automatic choices and invalid inputs. No actual resource allocation or loader implementation. New test NOT RUN; Makefile discovers it automatically. No hosted CI.
