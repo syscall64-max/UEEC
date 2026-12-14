@@ -114,3 +114,7 @@ Owner reported PASS for test_header_plan at cfc0545 (14 suite executions total, 
 ## 2026-12-14 — Structural integration
 
 Owner reported PASS for test_file_spans at d8f21c3 (15 suite executions, seven distinct suites). Added bounded non-executing integration of metadata readers, record validation and extent validation for one named package and two sections. Fixture assumptions: one nonempty name at index zero; HEADER starts at file offset zero, data_size equals metadata length; exact file extent, no trailing bytes; encode zero as in prior record validator. These are narrow test-profile assumptions, not newly ratified general wire rules. Test source covers 144 inert configurations, all truncations, trailing bytes, reserved bits and name errors, and compiles packed structure assertions. NOT RUN. No CI changes.
+
+## 2026-12-14 — Local Makefile interface
+
+Owner reported PASS for test_structure at c469a5e (16 suite executions, eight distinct suites). Added local make all, test, sanitize, x86-64, clean and help targets. Unique temporary build directories cleaned on exit; other architecture targets fail explicitly pending implementation. No new tests run; Makefile awaits owner validation. No hosted CI.
