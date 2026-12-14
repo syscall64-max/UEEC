@@ -75,4 +75,21 @@ static inline int ueec3_read_section(const uint8_t *p,size_t n,unsigned e,
     *out=(ueec3_section_fields){(unsigned)t,s,d};
     return 1;
 }
+typedef struct {
+    unsigned package;
+    uint32_t section;
+} ueec3_mapping_fields;
+
+static inline int ueec3_read_mapping(const uint8_t *p,size_t n,unsigned e,
+                                      ueec3_mapping_fields *out)
+{
+    uint64_t package,section;
+    if (!p || !out || n<6 ||
+        !ueec3_wire_read(p,n,2,e,&package) ||
+        !ueec3_wire_read(p+2,n-2,4,e,&section) || !section)
+        return 0;
+    *out=(ueec3_mapping_fields){(unsigned)package,(uint32_t)section};
+    return 1;
+}
+
 #endif

@@ -94,3 +94,7 @@ Added bounded explicit serializers for file/package/layout/mapping/section heade
 ## 2026-12-14 — Metadata readers and checked size arithmetic
 
 Added bounded record readers for file, package, layout and section metadata, plus checked addition, multiplication and rounding primitives. Added round-trip and rejection test source. These are structural primitives, not a full file parser or granulation policy. No compilation or execution performed. No CI changes.
+
+## 2026-12-14 — Record-level EXIT validation
+
+Added mapping decoder and single-package metadata relationship checks with rejection test source. Scope is record-level only; full file layout, name tables, granulation and load semantics remain open. Not compiled or tested. No CI or runner dispatch.
