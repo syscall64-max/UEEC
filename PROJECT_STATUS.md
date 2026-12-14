@@ -130,3 +130,7 @@ Owner reported make all PASS (nine strict and nine sanitizer suites) at f168299;
 ## 2026-12-14 — Aggregate size accounting
 
 Owner reported make all PASS (ten strict and ten sanitizer suites) at cd8d35c; make clean completed. Cumulative 70 suite executions. Added inert-record aggregate size accounting with six granules, 1..64 record counts and overflow/rejection assertions. This is a size statistics model only, not an actual image placement or loader. New suite NOT RUN. Existing Makefile discovers it automatically. No hosted CI.
+
+## 2026-12-14 — Cross-component regression
+
+Owner reported make all PASS (eleven strict and eleven sanitizer suites) at b5a08d1; make clean completed. Cumulative 92 suite executions. Added one integrated regression suite covering 144 fixed inert metadata profiles, decoded size accounting, independent HEADER arithmetic for 4/8-byte widths, and simulated strategy selection including rejection of truncated input. No actual memory placement or execution. New suite NOT RUN. Existing Makefile discovers it automatically. No hosted CI.
