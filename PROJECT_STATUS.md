@@ -118,3 +118,7 @@ Owner reported PASS for test_file_spans at d8f21c3 (15 suite executions, seven d
 ## 2026-12-14 — Local Makefile interface
 
 Owner reported PASS for test_structure at c469a5e (16 suite executions, eight distinct suites). Added local make all, test, sanitize, x86-64, clean and help targets. Unique temporary build directories cleaned on exit; other architecture targets fail explicitly pending implementation. No new tests run; Makefile awaits owner validation. No hosted CI.
+
+## 2026-12-14 — Synthetic file I/O integration
+
+Owner reported make all: eight strict and eight ASan/UBSan suites PASS at 4ba8963; make clean completed. Cumulative 32 suite executions. Added fixed inert metadata fixture file round-trip test: 144 profiles, exact byte comparison, padding checks, structural validation and automatic temporary file cleanup. This is not a general executable generator or loader. New test NOT RUN; existing Makefile discovers it automatically. No hosted CI.
