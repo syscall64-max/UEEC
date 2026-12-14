@@ -126,3 +126,7 @@ Owner reported make all: eight strict and eight ASan/UBSan suites PASS at 4ba896
 ## 2026-12-14 — Abstract strategy policy
 
 Owner reported make all PASS (nine strict and nine sanitizer suites) at f168299; make clean completed. Cumulative 50 suite executions. Added pure policy decision model and 75 assertions across simulated availability, explicit/automatic choices and invalid inputs. No actual resource allocation or loader implementation. New test NOT RUN; Makefile discovers it automatically. No hosted CI.
+
+## 2026-12-14 — Aggregate size accounting
+
+Owner reported make all PASS (ten strict and ten sanitizer suites) at cd8d35c; make clean completed. Cumulative 70 suite executions. Added inert-record aggregate size accounting with six granules, 1..64 record counts and overflow/rejection assertions. This is a size statistics model only, not an actual image placement or loader. New suite NOT RUN. Existing Makefile discovers it automatically. No hosted CI.
