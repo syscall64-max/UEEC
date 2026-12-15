@@ -59,13 +59,13 @@ Information types discussed:
 - ISA_REQUIREMENTS: processor features/instruction-set requirements; deferred to multi-package work.
 - RELOCATION, IMPORT, dependency information: future load-time descriptions.
 
-Provisional numeric IDs discussed: 0 reserved, 1 LOAD_ADDRESS, 2 ISA_REQUIREMENTS. Not assigned in code or ratified. Unknown mandatory/optional type handling, duplicate type policy, empty directory policy, payload encodings and exact validation rules remain open. Structural validation must check counts, arithmetic, ranges, and incompatible overlaps before consuming data.
+Earlier provisional numeric IDs are not a ratified registry. Owner decision: introduce only identifiers needed by the current experiment, starting with LOAD_ADDRESS; do not preassign future ISA, relocation, import or other types. Add each when its own stage is specified. Unknown mandatory/optional type handling, duplicate type policy, empty directory policy, payload encodings and exact validation rules remain open. Structural validation must check counts, arithmetic, ranges, and incompatible overlaps before consuming data.
 
 ## 6. LOADINFO is always compact
 
 Owner-approved rule: if present, LOADINFO is the final physical section of the file. Granulation never applies to it. Its section_size equals data_size; no granulation padding. Its presence must not prevent monolithic placement of eligible runtime sections. It is excluded from persistent runtime image and from runtime granulation/placement decisions. Temporary access to its information is distinct from persistent mapping.
 
-Other sections retain section_size as full physical extent, data_size as actual bytes excluding padding. No new granulation flag is required by this decision. Exact multi-package treatment of shared or multiple load-information blocks is deferred.
+Other sections retain section_size as full physical extent, data_size as actual bytes excluding padding. No granulation flag or granule-size field is permitted in the redesign. Granulation constraints are obtained from the current execution environment; the file supplies section locations and extents, data sizes and endian information. The actual file layout must be assessed against the environment, not assumed compatible merely because the source system used granulation. Windows page size and allocation granularity are distinct. Exact multi-package treatment of shared or multiple load-information blocks is deferred.
 
 ## 7. Names and package identity
 
@@ -85,11 +85,11 @@ Future ecosystem concept: a server stores the universal artifact and distributes
 
 1. Wire version/migration; File Header stays unchanged and Package Header retains format in Experiment 01. Multi-package width consistency is deferred.
 2. Final revised file-table ordering and compatibility rules after elimination of the Package Layout table.
-3. LOADINFO section type number and final information type registry.
+3. Current-stage LOADINFO section and LOAD_ADDRESS numeric identifiers only; defer future registry entries until their own stages.
 4. LOAD_ADDRESS semantics, including optional presence and target-specific address model.
 5. Directory endian/payload rules, unknown types, bounds/overlap and duplicate rules.
 6. Name encoding, empty-string policy, later duplicate/unreferenced-name policy and selection ambiguity. Mandatory package names are decided; no unnamed sentinel.
-7. Runtime HEADER address-table treatment for non-runtime sections and alignment. Whether LOADINFO counts toward section_count and has a zero runtime-table slot, or is excluded from the runtime table, remains open; the owner's name-policy correction did not answer this question.
+7. Exact Runtime HEADER serialization, alignment and name-retention policy interface; see section 12. LOADINFO is excluded from the runtime count and address array but included in the file section count.
 8. Revised structural fixtures and matrix, including absent/present LOADINFO.
 
 ## 10. Evidence and work policy
@@ -103,6 +103,22 @@ The latest decisions supersede conflicting earlier proposals in this discussion 
 - Retain format in Package Header for the single-package experiment; unchanged 8-byte File Header.
 - Exactly one CODE section per package; preserve section_count. Remove the whole Package Layout table, not merely its address field. LOADINFO remains optional and always compact, at the end of the file.
 - Mandatory package names with shared name indices; no unnamed sentinel or nameless package profile. The earlier tentative approval of optional names was superseded by this decision.
-- No decision yet on LOADINFO's runtime address-table slot. Do not infer approval of the zero-slot proposal.
+- Superseded by the later runtime HEADER decisions in section 12.
 
 These are design decisions, not changes to the existing wire implementation. The first-stage full specification and acceptance plan still require completion and owner approval under DEVELOPMENT_PROCESS.md.
+
+## 12. Runtime HEADER, granulation and protection — further owner decisions, 2026-12-15
+
+File section_count describes all sections, including LOADINFO when present. Runtime HEADER has a separate 16-bit count of loaded sections, followed by an address array whose element width is the target address width (16/32/64 bits), not the package format selector. In Experiment 01, HEADER and CODE are the two runtime sections; LOADINFO is not represented in the runtime address array. The serialized file remains unchanged. Exact runtime representation and ABI alignment must be specified separately.
+
+Owner proposed reusing the name-table space after selection to reduce HEADER expansion. The complete original name representation must also be preservable through a loader policy setting. The two modes are preservation and optional reuse of name-table storage; default preservation was proposed by the assistant, not explicitly approved. Reuse is allowed only after the information is no longer needed or is retained elsewhere. Check whether existing space, including available padding, suffices; otherwise expansion is required. Exact mode marker, layout boundaries and alignment remain to be finalized. Owner proposed zero padding to an even byte boundary for the name block; two-byte alignment alone does not guarantee natural alignment of wider entries. The accounting model must distinguish padding from meaningful data. No claim of measured memory savings.
+
+Granulation is an environment property, not a wire field. Obtain relevant system constraints rather than recording a granule size or granulation flag. LOADINFO remains always compact and last, and excluded from persistent runtime image and runtime placement policy. A target without virtual-memory paging needs its own environment-specific policy; do not assume all systems provide paging.
+
+Final section access rights derive from section type, not new per-section permission flags. For Experiment 01 HEADER is read-only and non-executable; CODE is readable and executable, not writable; LOADINFO is not part of the persistent execution image. These are final-state requirements, not implementation instructions or evidence of implementation.
+
+## 13. Incremental definitions and headers
+
+Maintain one shared Core/Headers directory. Extend existing headers as research stages progress; do not duplicate per-stage copies of shared definitions. Include only structures, constants and identifiers needed by current or completed experiments. Add new architecture identifiers, section types and information types when the corresponding stage requires them, with specification, source and tests updated together. Preserve prior states through Git history and regression evidence. Do not silently reassign established identifiers. LOAD_ADDRESS is the sole intended LOADINFO information type for the current stage; future features remain conceptual.
+
+The current stage remains in design discussion. No implementation or test execution authorized by this document update.

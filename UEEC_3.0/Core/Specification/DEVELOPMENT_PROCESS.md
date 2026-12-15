@@ -25,3 +25,7 @@ A specification is not immutable. New findings, errors or justified improvements
 - Revision history, open issues and closure decision.
 
 This document establishes process only. It does not approve the unresolved UEEC 3.0 wire decisions or authorize new runtime functionality. The current first-stage redesign must be finalized in a separate specification before its implementation. Existing design notes remain the discussion record.
+
+## Incremental shared headers and identifiers
+
+Maintain a single shared Core/Headers directory, extending existing definitions stage by stage without duplicated snapshots. Introduce only structures and identifiers required by current or completed experiments; defer speculative definitions. Update the approved stage specification, shared headers, implementation and tests together; retain previous states in Git and regression evidence. Do not silently change assigned identifiers. Design discussion and documentation can continue while the owner's local test environment is unavailable; implementation follows approval and tests remain owner-local.

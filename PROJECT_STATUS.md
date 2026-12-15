@@ -150,3 +150,7 @@ Owner requires discussion and approved stage-specific documentation before imple
 ## 2026-12-15 — Further design decisions
 
 Updated [design decisions](UEEC_3.0/Core/Specification/DESIGN_DECISIONS_20261215.md): retain Package Header format and unchanged File Header in Experiment 01; exactly one CODE section per package; eliminate the separate Package Layout table; mandatory package names with shared name indices (superseding optional-name proposal). LOADINFO runtime-table handling remains undecided. Documentation only; no implementation or test changes; no tests run.
+
+## 2026-12-15 — Runtime design and incremental development decisions
+
+Updated design discussion and development process: separate runtime section count/address width; LOADINFO excluded from runtime table; optional name-storage reuse with full preservation mode; environment-derived granulation without new wire fields; section-type final permissions; incremental shared headers and identifiers. Exact runtime layout, name-policy default/interface, current type IDs and revised wire acceptance plan remain open. Documentation only; no source changes, compilation or tests. Design discussion continues pending owner approval.
