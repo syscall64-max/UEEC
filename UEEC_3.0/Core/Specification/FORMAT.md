@@ -50,3 +50,7 @@ of an implemented or tested loader.
 ## Endianness clarification (2026-12-15)
 
 The file endian bit specifies the byte order of serialized structural metadata. Package encode is independent: 0 little endian, 1 big endian, describing the package data representation. Both values are structurally valid; structural validation does not establish compatibility with the target execution environment. Packed C structures describe the format; explicit byte decoding, masks and shifts define the portable wire implementation. No new fields or changes to bit positions.
+
+## Redesign discussion (2026-12-15)
+
+See [design decisions](DESIGN_DECISIONS_20261215.md) for the owner discussion of common structural width, optional compact LOADINFO, name sharing and the staged roadmap. This document remains the existing wire draft until the new specification is finalized; the redesign is not implemented.

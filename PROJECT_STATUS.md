@@ -138,3 +138,7 @@ Owner reported make all PASS (eleven strict and eleven sanitizer suites) at b5a0
 ## 2026-12-15 — Static audit corrections
 
 Owner reported 12 strict and 12 sanitizer suites PASS at 4fb76ea; cumulative 116 executions. Clarified independent file/package endian semantics, corrected record-level reserved load_type validation, added four endian combinations and reserved-value tests. New matrix inventories use x86-64; existing case records are retained and their status reused. Existing x86_64 inventories are not migrated automatically. Tests NOT RUN; owner-local testing only. No wire layout changes.
+
+## 2026-12-15 — Redesign discussion documented
+
+See [UEEC 3.0 design decisions](UEEC_3.0/Core/Specification/DESIGN_DECISIONS_20261215.md). Documents common structural width, independent endianness, optional final always-compact LOADINFO, relocation/import metadata roles, separate EXPORT/RESOURCE, shared names and deferred multi-package ISA/distribution work. Open wire decisions explicitly recorded. Docs only; no tests run. Backup preserved at 4fb76ea. Static audit changes at 81c2ca6 await local tests.
