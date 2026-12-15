@@ -24,7 +24,7 @@ Different packages can share data sections when the actual representations are c
 
 The owner wants one common format selector governing section size/offset representation, with 16-, 32- and 64-bit variants. The selector controls record widths, not processor bitness or number of sections. Tables should not mix record sizes. No separate LOADINFO format selector is desired.
 
-Existing code has a 16-bit format field in each package header; moving the selector to the file header was proposed, but exact placement, bit allocation and preservation of the existing 8-byte file header remain open. The existing draft values 0/1/2 correspond to 16/32/64 bits. Whether these values are retained in the redesign is to be confirmed. Do not silently change the wire version.
+Owner decision in the subsequent discussion: retain the existing 16-bit format field in Package Header for Experiment 01. File Header remains 8 bytes with its existing fields and seven version bits; no additional format field is added there. LOADINFO directory widths follow the Package Header format. Existing draft values 0/1/2 correspond to 16/32/64 bits. Multi-package common-table width consistency must be resolved before Experiment 02. Do not silently change the wire version.
 
 ## 4. Section roles
 
@@ -40,7 +40,7 @@ Existing code has a 16-bit format field in each package header; moving the selec
 
 LOADINFO is the agreed working name, not a general-purpose resource container. Relocation and import descriptions belong to LOADINFO rather than mandatory separate sections. EXPORT remains separate because runtime library/symbol lookup can require it later. Deferred binding, if supported later, needs separate lifetime rules; not part of the first experiment.
 
-The intended redesign removes the mandatory load_address field from the basic Package Layout and places optional address-related descriptions in LOADINFO. Exact revised Package Layout, address interpretation, relocation and import encodings are not specified here. The prior two load_type bits were reserved in Experiment 01; their future disposition is open.
+Owner decision in the subsequent discussion: each package has exactly one CODE section. Different packages in the same file may reference different CODE sections. The separate Package Layout table is eliminated in the redesign, including PL16/PL32/PL64, its entry-section selector, load_type, reserved fields and mandatory load_address. Optional address-related descriptions belong to LOADINFO. No replacement entry-section selector is required under the one-CODE-per-package rule. The existing section_count field is retained; its established count-minus-one encoding includes HEADER. Address interpretation, relocation and import encodings remain unspecified.
 
 ## 5. LOADINFO directory
 
@@ -69,7 +69,7 @@ Other sections retain section_size as full physical extent, data_size as actual 
 
 ## 7. Names and package identity
 
-Preserve existing name sharing: file header names is the number of stored names; name_lengths array (u8), package_name_index array (u16), and concatenated name data. Several packages may reference the same stored name (e.g. architecture-specific variants of one program). A package may have no name. A proposed sentinel is 0xFFFF, outside valid indices if names is a u16 count; its final meaning and whether an index array exists when names=0 remain open. Encoding and duplicate-name policy require confirmation.
+Preserve existing name sharing: file header names is the number of stored names; name_lengths array (u8), package_name_index array (u16), and concatenated name data. Several packages may reference the same stored name (e.g. architecture-specific variants of one program). Final owner decision in the subsequent discussion supersedes the earlier optional-name and sentinel proposal: every package must have a name. Each package references exactly one stored name through its u16 index. A stored name may belong to one or several packages. For a nonempty package table, names must be nonzero, and each package name index must be strictly less than names. No unnamed-package sentinel is defined; 0xFFFF is not a valid name index. For Experiment 01, exactly one package and its one stored name are required. Name encoding, empty-string policy and whether unreferenced or duplicate stored names are allowed in later multi-package files remain to be finalized.
 
 Future package selection by explicit index or name; a name may correspond to several packages, so compatibility and ambiguity policy must be specified. One-package experiment requires no selection algorithm. Earlier discussion of automatic selection when no identifier is supplied is a future proposal, not implemented behavior.
 
@@ -83,15 +83,26 @@ Future ecosystem concept: a server stores the universal artifact and distributes
 
 ## 9. Decisions still needed
 
-1. File header common format selector placement and bit allocation; wire version/migration.
-2. Revised Package Header and Package Layout after removal of mandatory address.
+1. Wire version/migration; File Header stays unchanged and Package Header retains format in Experiment 01. Multi-package width consistency is deferred.
+2. Final revised file-table ordering and compatibility rules after elimination of the Package Layout table.
 3. LOADINFO section type number and final information type registry.
 4. LOAD_ADDRESS semantics, including optional presence and target-specific address model.
 5. Directory endian/payload rules, unknown types, bounds/overlap and duplicate rules.
-6. Name sentinel, names=0 layout, name encoding and later selection ambiguity.
-7. Runtime HEADER address-table treatment for non-runtime sections and alignment.
+6. Name encoding, empty-string policy, later duplicate/unreferenced-name policy and selection ambiguity. Mandatory package names are decided; no unnamed sentinel.
+7. Runtime HEADER address-table treatment for non-runtime sections and alignment. Whether LOADINFO counts toward section_count and has a zero runtime-table slot, or is excluded from the runtime table, remains open; the owner's name-policy correction did not answer this question.
 8. Revised structural fixtures and matrix, including absent/present LOADINFO.
 
 ## 10. Evidence and work policy
 
 The owner reported 116 successful suite executions cumulatively at the earlier tested checkpoint, including 12 strict and 12 sanitizer suites at 4fb76ea. This is historical local structural-test evidence, not evidence of the redesign or actual execution across 12 architectures. Static audit fixes at 81c2ca6211d2af76bd1c08669a653ff52eb11e5c still await owner-local testing. No hosted GitHub tests, no cloud compilation, no runner dispatch. Preserve the backup until the owner confirms successful local testing and explicitly approves deletion. Documentation-only change: no C, Python, Makefile, wire or runtime implementation changes in this commit.
+
+## 11. Subsequent owner decisions — 2026-12-15
+
+The latest decisions supersede conflicting earlier proposals in this discussion record:
+
+- Retain format in Package Header for the single-package experiment; unchanged 8-byte File Header.
+- Exactly one CODE section per package; preserve section_count. Remove the whole Package Layout table, not merely its address field. LOADINFO remains optional and always compact, at the end of the file.
+- Mandatory package names with shared name indices; no unnamed sentinel or nameless package profile. The earlier tentative approval of optional names was superseded by this decision.
+- No decision yet on LOADINFO's runtime address-table slot. Do not infer approval of the zero-slot proposal.
+
+These are design decisions, not changes to the existing wire implementation. The first-stage full specification and acceptance plan still require completion and owner approval under DEVELOPMENT_PROCESS.md.

@@ -146,3 +146,7 @@ See [UEEC 3.0 design decisions](UEEC_3.0/Core/Specification/DESIGN_DECISIONS_202
 ## 2026-12-15 — Specification-first research process
 
 Owner requires discussion and approved stage-specific documentation before implementation, specification-derived tests, synchronized revisions of documentation/source/tests, owner-local validation, and closure before advancing. See [development process](UEEC_3.0/Core/Specification/DEVELOPMENT_PROCESS.md). Added corresponding AGENTS.md instruction. Documentation only; no implementation changes or tests run. First-stage wire specification still requires final decisions and owner approval.
+
+## 2026-12-15 — Further design decisions
+
+Updated [design decisions](UEEC_3.0/Core/Specification/DESIGN_DECISIONS_20261215.md): retain Package Header format and unchanged File Header in Experiment 01; exactly one CODE section per package; eliminate the separate Package Layout table; mandatory package names with shared name indices (superseding optional-name proposal). LOADINFO runtime-table handling remains undecided. Documentation only; no implementation or test changes; no tests run.
