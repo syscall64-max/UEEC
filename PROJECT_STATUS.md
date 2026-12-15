@@ -142,3 +142,7 @@ Owner reported 12 strict and 12 sanitizer suites PASS at 4fb76ea; cumulative 116
 ## 2026-12-15 — Redesign discussion documented
 
 See [UEEC 3.0 design decisions](UEEC_3.0/Core/Specification/DESIGN_DECISIONS_20261215.md). Documents common structural width, independent endianness, optional final always-compact LOADINFO, relocation/import metadata roles, separate EXPORT/RESOURCE, shared names and deferred multi-package ISA/distribution work. Open wire decisions explicitly recorded. Docs only; no tests run. Backup preserved at 4fb76ea. Static audit changes at 81c2ca6 await local tests.
+
+## 2026-12-15 — Specification-first research process
+
+Owner requires discussion and approved stage-specific documentation before implementation, specification-derived tests, synchronized revisions of documentation/source/tests, owner-local validation, and closure before advancing. See [development process](UEEC_3.0/Core/Specification/DEVELOPMENT_PROCESS.md). Added corresponding AGENTS.md instruction. Documentation only; no implementation changes or tests run. First-stage wire specification still requires final decisions and owner approval.

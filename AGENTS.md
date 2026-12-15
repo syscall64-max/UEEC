@@ -106,3 +106,7 @@ When a conversation or session is lost, recover in this order:
 current GitHub HEAD → `PROJECT_STATUS.md` → `AGENTS.md` →
 specification/design documents → affected source/Makefiles →
 recent commits and PRs. Never infer GitHub state from chat memory alone.
+
+## UEEC 3.0 specification-first stage gate (2026-12-15)
+
+Follow [the UEEC 3.0 development process](UEEC_3.0/Core/Specification/DEVELOPMENT_PROCESS.md). Discuss and obtain owner approval of a stage-specific specification and acceptance plan before implementation; derive tests from it. Keep specification, source and tests synchronized under documented changes. Validate exclusively on owner-authorized Ubuntu infrastructure. Close each stage with evidence and owner approval before beginning the next. This later UEEC 3.0 policy takes precedence over any older hosted CI guidance for UEEC 3.0.
