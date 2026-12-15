@@ -20,6 +20,21 @@ int main(void)
         assert(ueec3_validate_exit_records(&f,&p,&l,&map,&s,10));
         assert(!ueec3_validate_exit_records(&f,&p,&l,&map,&s,11));
     }
+    for(unsigned e=0;e<2;++e) {
+        f.endian=e;
+        for(unsigned enc=0;enc<2;++enc) {
+            p.encode=enc;
+            assert(ueec3_validate_exit_records(&f,&p,&l,&map,&s,10));
+            for(unsigned r=1;r<4;++r) {
+                l.load_type=r;
+                assert(!ueec3_validate_exit_records(&f,&p,&l,&map,&s,10));
+            }
+            l.load_type=0;
+        }
+    }
+    p.encode=2;
+    assert(!ueec3_validate_exit_records(&f,&p,&l,&map,&s,10));
+    p.encode=0;
     f.packages=2;
     assert(!ueec3_validate_exit_records(&f,&p,&l,&map,&s,10));
     f.packages=1;

@@ -6,7 +6,7 @@ from itertools import product
 from pathlib import Path
 
 TARGETS = ("arm32", "arm64", "loongarch64", "powerpc32", "powerpc64",
-           "riscv32", "riscv64", "sparc32", "sparc64", "x86", "x86_64", "s390x")
+           "riscv32", "riscv64", "sparc32", "sparc64", "x86", "x86-64", "s390x")
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -22,7 +22,15 @@ def main():
                 "loading": loading, "packages": 1, "status": "NOT_RUN"}
         folder = args.output / key
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / "case.json").write_text(json.dumps(case, indent=2) + "\n")
+        case_path = folder / "case.json"
+        try:
+            with case_path.open("x") as stream:
+                stream.write(json.dumps(case, indent=2) + "\n")
+        except FileExistsError:
+            existing = json.loads(case_path.read_text())
+            if any(existing.get(k) != v for k, v in case.items() if k != "status"):
+                raise ValueError(f"Existing case differs: {case_path}")
+            case = existing
         cases.append(case)
     assert len(cases) == 432
     (args.output / "matrix.json").write_text(json.dumps(cases, indent=2) + "\n")

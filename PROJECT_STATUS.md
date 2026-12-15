@@ -134,3 +134,7 @@ Owner reported make all PASS (ten strict and ten sanitizer suites) at cd8d35c; m
 ## 2026-12-14 — Cross-component regression
 
 Owner reported make all PASS (eleven strict and eleven sanitizer suites) at b5a08d1; make clean completed. Cumulative 92 suite executions. Added one integrated regression suite covering 144 fixed inert metadata profiles, decoded size accounting, independent HEADER arithmetic for 4/8-byte widths, and simulated strategy selection including rejection of truncated input. No actual memory placement or execution. New suite NOT RUN. Existing Makefile discovers it automatically. No hosted CI.
+
+## 2026-12-15 — Static audit corrections
+
+Owner reported 12 strict and 12 sanitizer suites PASS at 4fb76ea; cumulative 116 executions. Clarified independent file/package endian semantics, corrected record-level reserved load_type validation, added four endian combinations and reserved-value tests. New matrix inventories use x86-64; existing case records are retained and their status reused. Existing x86_64 inventories are not migrated automatically. Tests NOT RUN; owner-local testing only. No wire layout changes.

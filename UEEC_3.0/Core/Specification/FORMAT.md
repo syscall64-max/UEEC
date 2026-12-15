@@ -46,3 +46,7 @@ prefers monolithic, then hybrid where feasible, then scattered; invalid files
 are rejected rather than retried. These are design requirements, not evidence
 of an implemented or tested loader.
 
+
+## Endianness clarification (2026-12-15)
+
+The file endian bit specifies the byte order of serialized structural metadata. Package encode is independent: 0 little endian, 1 big endian, describing the package data representation. Both values are structurally valid; structural validation does not establish compatibility with the target execution environment. Packed C structures describe the format; explicit byte decoding, masks and shifts define the portable wire implementation. No new fields or changes to bit positions.
