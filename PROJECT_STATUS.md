@@ -1,6 +1,6 @@
 # UEEC — Project status and handoff
 
-**Snapshot:** 2026-12-18 · `main` at `2587894` · experimental stages 00–22
+**Snapshot:** 2026-12-18 · `main` at `cfd4e44` · experimental stages 00–22
 
 The current repository includes the reference format/toolchain, architecture
 metadata and selective delivery, AVR/STM32 simulation experiments, a minimal
@@ -99,3 +99,18 @@ The multi-target test covered one-bit AND for HX8K-CT256 and HX1K-TQ144,
 with both container byte orders and both node orders. Physical programming,
 electrical checks and timing validation remain open. See the
 [validation record](22_fpga_validation/VALIDATION.md).
+
+## 2026-12-18 — Local-only development policy
+
+The author approved the [Local-Only Development Policy](AGENTS.md#local-only-development-policy)
+at base commit `cfd4e44`. All compilation and functional testing take place
+on the author's local computer. Codex may perform static source analysis
+and documentation checks, provide reproducible local commands, and record
+results backed by the author's evidence. Significant changes and merges
+require explicit user approval.
+
+GitHub Actions must not execute automated builds or tests under this
+policy. Earlier CI entries record historical results and plans. Existing
+workflow files and validation evidence are preserved. This documentation
+change leaves workflow triggers and repository settings untouched. No new
+build or test results are reported.

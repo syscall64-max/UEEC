@@ -22,6 +22,23 @@ traceable, reproducible, minimally invasive, and safe to review.
    coverage. Clearly distinguish **verified in this session** from
    **documented previously**, **not run**, and **blocked/skipped**.
 
+## Local-Only Development Policy
+
+- Perform all UEEC compilation and functional testing exclusively on the
+  author's local computer. Cloud compilation, testing, emulation, simulation
+  and benchmarking are prohibited. Codex must not install build or test
+  dependencies in the cloud.
+- GitHub Actions must not execute automated builds or tests. Preserve
+  existing workflow files and historical validation evidence.
+- Codex may perform static source analysis and documentation consistency
+  checks. When testing is required, Codex must provide reproducible local
+  commands, including the working directory and required prerequisites, and
+  wait for the author's results.
+- Report tests as **NOT RUN** until there is evidence of execution. Never
+  fabricate test results or mark a test **PASS** without actual evidence.
+- Obtain explicit user approval before making significant changes or
+  performing any merge.
+
 ## Architecture and compatibility invariants
 
 - The UEEC container wire format is documented in
@@ -51,8 +68,9 @@ traceable, reproducible, minimally invasive, and safe to review.
 - Treat external UEEC binaries as untrusted. Check every length, count,
   offset, addition/multiplication, alignment, index, overlap, and mapped
   range before dereferencing or executing it.
-- Exercise generated executable fixtures only in a controlled environment;
-  never run arbitrary user-supplied machine code during routine validation.
+- Exercise generated executable fixtures only in a controlled environment on
+  the author's local computer. Never run arbitrary user-supplied machine code
+  during routine validation.
 - Avoid persistent writable-and-executable memory. Some existing test
   harnesses document W+X as an expedient; do not copy that pattern into
   production paths. Where possible, use writable loading/relocation
@@ -65,8 +83,8 @@ traceable, reproducible, minimally invasive, and safe to review.
 
 ## Testing and reporting
 
-Read the **stage's own** `README.md` and `Makefile` first. Suggested
-targets already documented in the repository include:
+Read the **stage's own** `README.md` and `Makefile` first. Suggested targets
+for the author to run locally include:
 
 | Scope | Existing documented target |
 | --- | --- |
@@ -76,10 +94,10 @@ targets already documented in the repository include:
 | `09_convert_export/` | `make run-all-directions` |
 | Per-stage broader matrix | `make all` where the stage Makefile defines it |
 
-- Run the narrow relevant native test first, then relevant full tests
-  where toolchains and QEMU are available. Do **not** assume these targets
-  work in every environment or that `make all` means the same thing in
-  every stage.
+- Recommend the narrow relevant native test first, then relevant full tests
+  where the author's local toolchains and QEMU are available. Do **not**
+  assume these targets work in every environment or that `make all` means
+  the same thing in every stage.
 - For format/parser changes, add malformed, truncated, overflow,
   cross-endian, and round-trip regression cases as appropriate.
 - Log exactly which command ran, OS/architecture/toolchain context,
@@ -98,9 +116,9 @@ Before proposing a PR:
 4. Update `PROJECT_STATUS.md` when progress, limitations, decisions,
    evidence, or next actions changed. Do not rewrite history; append
    concise dated entries and update stale snapshots.
-5. Include a clear reviewer-oriented PR description and do not merge
-   without review of potentially destructive, security-sensitive, or
-   format-breaking changes.
+5. Include a clear reviewer-oriented PR description. Obtain explicit user
+   approval for every merge and preserve the review requirement for potentially
+   destructive, security-sensitive, or format-breaking changes.
 
 When a conversation or session is lost, recover in this order:
 current GitHub HEAD → `PROJECT_STATUS.md` → `AGENTS.md` →
