@@ -32,7 +32,12 @@ rationale and comparison with prior art.
 
 ## Research publications
 
-See the [research catalog](research/README.md) for Papers I–IV and their datasets. Paper V (UEEC-to-ELF conversion) is in preparation. Published experimental snapshots are distinct from the historical stage code below. See [repository organization](docs/REPOSITORY_ORGANIZATION.md) for navigation and migration policy.
+See the [research catalog](research/README.md) for Papers I–V and their datasets.
+The author reports publishing Paper V (UEEC-to-ELF conversion) on 2026-12-07 as a
+preprint (`10.5281/zenodo.24939345`) with a dataset (`10.5281/zenodo.24941808`).
+See the [Paper V record](research/paper-05/README.md) for publication links and scope.
+Published experimental snapshots are distinct from the historical stage code below.
+See [repository organization](docs/REPOSITORY_ORGANIZATION.md) for navigation and migration policy.
 
 ## Organized research workspace
 
@@ -50,14 +55,13 @@ its own directory with stage-specific build or Python test instructions:
 | `00_shell_code/` | Earliest prototype — minimal shell-code-style payload |
 | `01_ueec_info/` | Reference reader (`ueec-info`): parses the `_GM` header, nodes, sections and name table; validated on 12 architectures |
 | `02_ueec_load/` | Linux loader for a `_GM`-header UEEC file: builds one file with 12 architecture-specific CODE nodes, and a loader that selects and runs the node matching its own host, in `monolithic`, `scattered` or `hybrid` layout |
-| `03_reloc/` | First RELOCATION section (`FLAT` design) integrated into the core format; also demonstrates 11 nodes sharing one physical DATA section, each with its own architecture-correct relocation into it |
+| `03_reloc/` | First RELOCATION section (`FLAT` design); its source defines 12 nodes that reference one shared DATA section, each with its own relocation |
 | `04_convert/` | **Universal RELOC converter** — decode → intermediate → encode between `FLAT`, `BLOCK_4096`, `BLOCK_N`; round-trip validated on 12 architectures |
 | `05_align/` | Section-granularity/alignment tooling |
 | `06_extract/` | Extracts a single node out of a multi-node UEEC file into a standalone one-node file |
 | `07_pe/` | The PE-style 4th RELOC design (`reloc_v4.h`) — kept separate; see `FORMAT_SPECIFICATION.md` §6.1 for why it's out of scope for the universal converter |
 | `08_export/` | The three EXPORT designs (`COMPACT_GROUP`, `SIMPLE_FLAT`, `ORDINAL`) — parsers, generators, loaders |
 | `09_convert_export/` | **Universal EXPORT converter** — decode → intermediate → encode between `COMPACT_GROUP` and `SIMPLE_FLAT`; round-trip validated on 12 architectures, including an executed machine-code function call through the loader |
-
 | `10_ueec_tls_c/` | TLS selective node delivery, compact and granulated reconstruction |
 | `11_multiarch_isa_dispatch/` | Architecture and ISA capability dispatch |
 | `12_shared_metadata/` | Shared architecture metadata and node selection |
@@ -74,8 +78,8 @@ its own directory with stage-specific build or Python test instructions:
 
 ## Building
 
-Each stage directory is self-contained and builds with `make`. For example,
-the universal EXPORT converter and its full architecture matrix:
+Follow each stage's build or Python instructions. This example builds and
+exercises the universal EXPORT converter across its architecture matrix.
 
 ```sh
 cd 09_convert_export
@@ -109,15 +113,19 @@ that opens that same file and correctly selects and runs only the node
 matching its own host, in each of three loading layouts (`monolithic`,
 `scattered`, `hybrid`).
 
-File-level section sharing is validated the same way: `03_reloc/` builds a
-container where all 12 architecture nodes reference one shared DATA
-section instead of each carrying its own copy, with a real, per-architecture
-relocation patching that shared section's address into each node's CODE.
-(This is a structural check of the generated file, not yet a full run of
-`03_reloc`'s own test suite; see `docs/UEEC_DESIGN.md` for the exact scope
-and current limits.)
+The current `03_reloc/03_reloc.asm` source defines 12 architecture nodes
+that reference one shared DATA section. Each node defines a relocation for
+that section's address in its CODE. The [design notes](docs/UEEC_DESIGN.md)
+record a structural check of an 11-node container.
 
 ## Current validation and research scope
+
+Stage 22 integrates Lattice iCE40 bitstreams and simulates logic reconstructed
+from the extracted bitstreams. The [FPGA workflow](https://github.com/syscall64-max/UEEC/actions/runs/48237920950)
+reported 21 successful jobs at source commit `e645884` before the merge.
+The evidence covers functional simulation for the tested targets. Physical
+programming and timing validation remain open. See the
+[Stage 22 validation record](22_fpga_validation/VALIDATION.md).
 
 The integrated PR #11 passed three GitHub Actions workflows at commit
 `c5f070bdfd33b0bdb24cddd6683db69d2ab8b714` on 2026-11-25: nine native jobs, ten packaged cross-architecture
