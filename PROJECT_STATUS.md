@@ -1,14 +1,24 @@
 # UEEC — Project status and handoff
 
-**Snapshot:** 2026-11-25 · PR #11 · experimental stages 00–21
+**Snapshot:** 2026-12-18 · `main` at `2587894` · experimental stages 00–22
 
 The current repository includes the reference format/toolchain, architecture
 metadata and selective delivery, AVR/STM32 simulation experiments, a minimal
-VM, benchmarks, native compilation on client/server/load paths and UEEC-to-ELF.
-See [README](README.md) for the stage map. Format stability and production
-security are not established.
+VM, benchmarks, native compilation on client/server/load paths, UEEC-to-ELF,
+and experimental iCE40 bitstream integration. See [README](README.md) for the
+stage map and [Paper V publication](#2026-12-07--paper-v-publication) for the
+preprint and dataset. Format stability and production security are not established.
 
-## Verified CI evidence
+## GitHub Actions evidence at `2587894`
+
+GitHub Actions recorded 25 successful jobs for the merge commit on `main`.
+The [native workflow](https://github.com/syscall64-max/UEEC/actions/runs/48239285433)
+ran 9 jobs, the [research workflow](https://github.com/syscall64-max/UEEC/actions/runs/48239285485)
+ran 3, and the [extended workflow](https://github.com/syscall64-max/UEEC/actions/runs/48239285480)
+ran 13. The dedicated Stage 22 FPGA evidence is tied to source commit
+`e645884`, as recorded below.
+
+## Historical CI evidence from PR #11
 
 At `c5f070bdfd33b0bdb24cddd6683db69d2ab8b714`, all three workflows completed successfully:
 [native](https://github.com/syscall64-max/UEEC/actions/runs/45641085862),
@@ -40,7 +50,6 @@ and consolidation are accepted.
 ## Outstanding gates
 
 - Review remaining documentation differences and native semantic edge cases.
-- Keep PR #11 in draft until review; main is not changed by this handoff.
 - Audit bounds, overflow, mapping permissions, relocations and untrusted input.
 - Distinguish emulator results from physical hardware validation.
 - Preserve historical benchmark data; no universal speed/size claim.
@@ -48,6 +57,7 @@ and consolidation are accepted.
 ## Historical handoff
 
 The October 2026 baseline notes remain in Git history and the stage evidence.
+[PR #11](https://github.com/syscall64-max/UEEC/pull/11) merged on 2026-11-25.
 
 ## 2026-12-06 — Research catalog and organization
 
@@ -78,3 +88,14 @@ The author reported successful local final integration and regression across 12 
 ## 2026-12-07 — Paper V publication
 
 The author confirmed publication of the [preprint](https://doi.org/10.5281/zenodo.24939345) and [dataset](https://doi.org/10.5281/zenodo.24941808) and added both to ORCID with public visibility. The local dataset package has SHA-256 `4865d4b72072c1c4981cb8574d927ba42bdbeb3647360e3560e1e712b5340e93`; ZIP CRC passed and its MD5 matches the author's Zenodo screenshot. Independent public download not verified. The author uploaded the unchanged local publication package (4,864,943 bytes) and SHA-256 manifest in commit `0926149d9c99108a51d6c9a7e3fde6473962c2e8`; local ZIP CRC and checksum verification passed. The package is preserved in [Dataset](ueec_v2/Research/Paper_05/Dataset/). No runtime, format or ABI changes; no new functional tests run.
+
+## 2026-12-09 — Stage 22 FPGA integration
+
+Stage 22 merged in `2587894`. The dedicated [FPGA workflow](https://github.com/syscall64-max/UEEC/actions/runs/48237920950)
+recorded 21 successful jobs at source commit `e645884`.
+Coverage included byte-identical extraction and simulation of reconstructed
+AND, OR, XOR and NOT logic at 1, 8, 16, 32 and 64 bits on iCE40 HX8K-CT256.
+The multi-target test covered one-bit AND for HX8K-CT256 and HX1K-TQ144,
+with both container byte orders and both node orders. Physical programming,
+electrical checks and timing validation remain open. See the
+[validation record](22_fpga_validation/VALIDATION.md).
